@@ -17,6 +17,9 @@ Charts:
                          relative to league average.
   2. whos_peaking      - biggest risers and fallers: points per game over the
                          last 4 weeks vs. the weeks before that.
+  3. usage_quadrant    - RB/WR/TE expected points per game (role) vs. points
+                         above/below expected (cashing in or not), from
+                         nflverse's ffopportunity model.
 """
 
 import argparse
@@ -216,6 +219,130 @@ def whos_peaking(w: pd.DataFrame, scoring_label: str, through: str):
     return page("Who's peaking", body, 2 * pw + 40 + 96), risers, fallers
 
 
+# ---------------------------------------------------------------- chart 3
+QUAD_POSITIONS = ["RB", "WR", "TE"]          # QBs live on a different scale
+QUAD_COLORS = {"RB": "#257de0", "WR": "#f47230", "TE": "#00b894"}  # palette slots 1-3
+QUAD_MIN_GAMES = 6
+QUAD_MIN_XPPG = 10.0                          # expected PPR points per game floor
+QUAD_LABELS_PER_CORNER = 5
+
+
+def usage_quadrant(scoring: str, scoring_label: str):
+    d = pd.read_parquet(INSEASON / f"ff_opportunity_{SEASON}.parquet")
+    d = d[d.position.isin(QUAD_POSITIONS)].copy()
+    d["act"] = d.total_fantasy_points
+    d["exp"] = d.total_fantasy_points_exp
+    if scoring == "half_ppr":  # source is full PPR: take back half a point per catch
+        d["act"] -= 0.5 * d.receptions
+        d["exp"] -= 0.5 * d.receptions_exp
+    last_week = int(d.week.max())
+    g = (d.groupby(["player_id", "position"])
+          .agg(name=("full_name", "last"), team=("posteam", "last"), gp=("game_id", "nunique"),
+               act=("act", "sum"), exp=("exp", "sum"))
+          .reset_index())
+    # Usage floor: 10 expected PPR ppg; 8 for half-PPR, which knocks about a catch
+    # per game off - roughly (not exactly) the same set of players in both versions.
+    floor = QUAD_MIN_XPPG if scoring == "ppr" else QUAD_MIN_XPPG - 2.0
+    g["xp"] = g.exp / g.gp
+    g["poe"] = (g.act - g.exp) / g.gp
+    g = g[(g.gp >= QUAD_MIN_GAMES) & (g.xp >= floor)].reset_index(drop=True)
+    split = float(g.xp.median())
+
+    W, H, L, R, T, B = 1400, 860, 70, 30, 20, 56
+    x0, x1 = int(g.xp.min()) - 1, int(g.xp.max()) + 2
+    y0, y1 = int(g.poe.min()) - 1, int(g.poe.max()) + 2
+    sx = lambda v: L + (v - x0) / (x1 - x0) * (W - L - R)  # noqa: E731
+    sy = lambda v: T + (y1 - v) / (y1 - y0) * (H - T - B)  # noqa: E731
+
+    s = [f'<svg width="{W}" height="{H}" font-family=\'{FONT}\'>']
+    for t in range(x0, x1 + 1, 2):
+        s.append(f'<line x1="{sx(t)}" x2="{sx(t)}" y1="{T}" y2="{H - B}" stroke="{GRID}"/>'
+                 f'<text x="{sx(t)}" y="{H - B + 22}" text-anchor="middle" font-size="13" fill="{INK2}">{t}</text>')
+    for t in range(y0, y1 + 1, 2):
+        lbl = f"+{t}" if t > 0 else ("−" + str(-t) if t < 0 else "0")
+        s.append(f'<line x1="{L}" x2="{W - R}" y1="{sy(t)}" y2="{sy(t)}" stroke="{GRID}"/>'
+                 f'<text x="{L - 10}" y="{sy(t) + 4}" text-anchor="end" font-size="13" fill="{INK2}">{lbl}</text>')
+    # quadrant dividers
+    s.append(f'<line x1="{L}" x2="{W - R}" y1="{sy(0)}" y2="{sy(0)}" stroke="#c2c2c2" stroke-width="1.5"/>'
+             f'<line x1="{sx(split)}" x2="{sx(split)}" y1="{T}" y2="{H - B}" stroke="#c2c2c2" '
+             f'stroke-width="1.5" stroke-dasharray="5 4"/>')
+    s.append(f'<text x="{(L + W - R) / 2}" y="{H - 8}" text-anchor="middle" font-size="14" fill="{INK2}">'
+             f'Usage → expected {scoring_label} points per game (dashed line = median, {split:.1f})</text>')
+    s.append(f'<text transform="translate(16,{(T + H - B) / 2}) rotate(-90)" text-anchor="middle" '
+             f'font-size="14" fill="{INK2}">Production → points per game above / below expected</text>')
+
+    corners = [  # (title, blurb, x anchor, y, text-anchor)
+        ("Cashing in", "big role, scoring even more", W - R - 14, T + 24, "end"),
+        ("Buy low", "big role, points haven't caught up", W - R - 14, H - B - 34, "end"),
+        ("Sell high", "scoring ahead of their role", L + 14, T + 24, "start"),
+        ("Fading", "small role, not cashing in", L + 14, H - B - 34, "start"),
+    ]
+    for title, blurb, cx, cy, anchor in corners:
+        s.append(f'<text x="{cx}" y="{cy}" text-anchor="{anchor}" font-size="18" font-weight="700" '
+                 f'fill="{INK}">{title}</text><text x="{cx}" y="{cy + 19}" text-anchor="{anchor}" '
+                 f'font-size="13" fill="{INK2}">{blurb}</text>')
+    boxes = [  # keep labels out of the corner captions
+        (W - R - 300, T, W - R, T + 50), (W - R - 300, H - B - 54, W - R, H - B),
+        (L, T, L + 300, T + 50), (L, H - B - 54, L + 300, H - B),
+    ]
+
+    # points: larger first isn't needed; draw all, then labels on top
+    for r in g.itertuples():
+        s.append(f'<circle cx="{sx(r.xp):.1f}" cy="{sy(r.poe):.1f}" r="6.5" fill="{QUAD_COLORS[r.position]}" '
+                 f'stroke="{SURFACE}" stroke-width="2"/>')
+
+    # pick the most extreme players in each corner to label
+    # Production gap is the story, so it carries more weight than usage distance.
+    g["score"] = (g.poe.abs() / g.poe.abs().max() + 0.5 * (g.xp - split).abs() / (g.xp - split).abs().max())
+    g["corner"] = (g.xp >= split).astype(int) * 2 + (g.poe >= 0).astype(int)
+    per_corner = {0: 3, 1: QUAD_LABELS_PER_CORNER, 2: QUAD_LABELS_PER_CORNER, 3: QUAD_LABELS_PER_CORNER}
+    ranked = g.sort_values("score", ascending=False)
+    to_label = pd.concat([ranked[ranked.corner == c].head(n) for c, n in per_corner.items()])
+    # the biggest roles are names people look for, so always label the top 3 by usage
+    to_label = pd.concat([to_label, g.nlargest(3, "xp")]).drop_duplicates("player_id")
+    # every dot is an obstacle too, so labels never sit on top of a point
+    boxes += [(sx(r.xp) - 8, sy(r.poe) - 8, sx(r.xp) + 8, sy(r.poe) + 8) for r in g.itertuples()]
+
+    def overlaps(b):
+        return any(not (b[2] < o[0] or b[0] > o[2] or b[3] < o[1] or b[1] > o[3]) for o in boxes)
+
+    for r in to_label.sort_values("score", ascending=False).itertuples():
+        px, py = sx(r.xp), sy(r.poe)
+        text = html.escape(r.name)
+        tw = 7.4 * len(r.name)
+        options = [(px + 11, py + 5, "start", (px + 10, py - 9, px + 12 + tw, py + 8)),
+                   (px - 11, py + 5, "end", (px - 12 - tw, py - 9, px - 10, py + 8)),
+                   (px, py - 13, "middle", (px - tw / 2, py - 26, px + tw / 2, py - 9)),
+                   (px, py + 23, "middle", (px - tw / 2, py + 10, px + tw / 2, py + 27)),
+                   (px + 9, py - 11, "start", (px + 8, py - 25, px + 10 + tw, py - 8)),
+                   (px - 9, py - 11, "end", (px - 10 - tw, py - 25, px - 8, py - 8)),
+                   (px + 9, py + 21, "start", (px + 8, py + 8, px + 10 + tw, py + 25)),
+                   (px - 9, py + 21, "end", (px - 10 - tw, py + 8, px - 8, py + 25))]
+        for tx, ty, anchor, box in options:
+            if not overlaps(box) and box[0] > L and box[2] < W - R:
+                boxes.append(box)
+                s.append(f'<text x="{tx:.1f}" y="{ty:.1f}" text-anchor="{anchor}" font-size="13" '
+                         f'font-weight="600" fill="{INK}" stroke="{SURFACE}" stroke-width="3" '
+                         f'paint-order="stroke">{text}</text>')
+                break
+    s.append("</svg>")
+
+    legend = "".join(
+        f'<span style="display:inline-flex;align-items:center;gap:6px;margin-right:18px;">'
+        f'<span style="width:12px;height:12px;border-radius:50%;background:{c}"></span>{p}</span>'
+        for p, c in QUAD_COLORS.items())
+    body = (f"<h1>Usage vs. production: who's due, who's lucky</h1>"
+            f'<p class="sub">Expected points measure a player\'s role: what their targets and carries '
+            f"score on average, given depth and field position. Above the line = scoring more "
+            f"than that role usually produces; below = less. {scoring_label}, games through Week "
+            f"{last_week}; min. {QUAD_MIN_GAMES} games.</p>"
+            f'<div style="font-size:14px;color:{INK2};margin-bottom:10px;">{legend}</div>'
+            + "".join(s)
+            + f'<div class="foot"><span>Data: nflverse (ffopportunity expected points)</span>'
+              f'<span><b style="color:{INK}">{HANDLE}</b> · {SEASON} season</span></div>')
+    return page("Usage vs production", body, W + 96), g
+
+
 def screenshot(html_path: Path, png_path: Path) -> None:
     js = f"""
 const {{ chromium }} = require('playwright');
@@ -246,6 +373,7 @@ def main() -> None:
     charts = {"playoff_matchups": playoff_matchups(w, label, through)}
     peaking_html, risers, fallers = whos_peaking(w, label, through)
     charts["whos_peaking"] = peaking_html
+    charts["usage_quadrant"], _ = usage_quadrant(args.scoring, label)
 
     for name, doc in charts.items():
         h = OUT / f"{name}_{args.scoring}.html"

@@ -61,6 +61,24 @@ def load_weekly_stats(seasons: list[int]) -> pd.DataFrame:
     return df[df["position"].isin(FANTASY_POSITIONS)].reset_index(drop=True)
 
 
+def load_ff_opportunity(seasons: list[int]) -> pd.DataFrame:
+    """Pull nflverse's weekly expected-fantasy-points data (ffopportunity).
+
+    For every player-week, nflverse models what the player's usage (each
+    target's depth and field position, each carry's location, etc.) would
+    score on average - total_fantasy_points_exp - next to what they actually
+    scored, total_fantasy_points. Both are full-PPR (checked against
+    load_weekly_stats' fantasy_points_ppr on 2026: median difference 0).
+    Used for the usage-vs-production social chart, not by any model.
+
+    Only keeps QB/RB/WR/TE rows.
+    """
+    import nflreadpy as nfl
+
+    df = nfl.load_ff_opportunity(seasons=seasons, stat_type="weekly").to_pandas()
+    return df[df["position"].isin(FANTASY_POSITIONS)].reset_index(drop=True)
+
+
 def load_schedules(seasons: list[int]) -> pd.DataFrame:
     """Pull game schedule/context data for the given seasons from nflreadpy.
 

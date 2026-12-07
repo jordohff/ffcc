@@ -20,6 +20,7 @@ from ffmodel.data import (
     load_contract_history,
     load_current_depth_chart,
     load_draft_pick_capital,
+    load_ff_opportunity,
     load_injury_reports,
     load_market_ecr_history,
     load_nextgen_receiving,
@@ -128,6 +129,7 @@ def _pull_in_season(season: int, force: bool) -> None:
         ("participation", "play participation", lambda: load_participation([season])),
         ("nextgen_receiving", "Next Gen Stats receiving", lambda: load_nextgen_receiving([season])),
         ("team_play_volume", "team offensive play volume", lambda: load_team_play_volume([season])),
+        ("ff_opportunity", "expected fantasy points (ffopportunity)", lambda: load_ff_opportunity([season])),
     ]
     for name, label, fetch in sources:
         path = INSEASON_DIR / f"{name}_{season}.parquet"
