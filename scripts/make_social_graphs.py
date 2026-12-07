@@ -25,6 +25,8 @@ Charts:
                          targets per back (scoring-independent, one file).
   5. rookie_scorecard  - 2026 rookie RB/WR/TE points per game vs. draft pick,
                          over the range past rookies at that pick scored.
+  6. boom_bust         - every game for the top 15 per position, colored by that
+                         week's positional finish (top-12 boom / bust).
 
 Standing preference: every scatter-style chart gets a least-squares trend line
 (add_trend_line). Charts with no x/y relationship to fit (the heatmap, the
@@ -710,6 +712,90 @@ def rookie_scorecard(scoring: str, scoring_label: str):
     return page("Rookie report card", body, W + 96)
 
 
+# ---------------------------------------------------------------- chart 6
+BB_TOP = 15                  # players per position panel (highest points per game)
+BB_MIN_GAMES = 6
+BB_BOOM_RANK = 12            # top-12 at the position that week = a "1" week (QB1/RB1/WR1/TE1)
+BB_BUST_RANK = {"QB": 24, "TE": 24, "RB": 36, "WR": 36}   # outside this = no usable week
+BB_BOOM, BB_BUST, BB_MID = "#257de0", "#f47230", "#c2c2c2"
+
+
+def boom_bust(w: pd.DataFrame, scoring_label: str, through: str):
+    """Every game for the top scorers at each position, as dots on one row per
+    player; colored by where that game ranked at the position that week."""
+    w = w.copy()
+    # weekly positional rank among everyone who played that week
+    w["wk_rank"] = w.groupby(["week", "position"]).pts.rank(ascending=False, method="min")
+    g = (w.sort_values("week").groupby(["player_id", "position"])
+          .agg(name=("player_display_name", "last"), team=("team", "last"),
+               gp=("week", "nunique"), ppg=("pts", "mean"))
+          .reset_index())
+    g = g[(g.gp >= BB_MIN_GAMES) & ~g.player_id.isin(SEASON_ENDING)]
+
+    PW, ROW, NAME, STATS, TOPAX = 760, 34, 190, 110, 30
+    panels = []
+    summary = []
+    for pos in POSITIONS:
+        top = g[g.position == pos].nlargest(BB_TOP, "ppg").reset_index(drop=True)
+        games = w[w.player_id.isin(top.player_id)]
+        xmax = int(games.pts.max() // 10 + 1) * 10
+        plot_w = PW - NAME - STATS - 24   # gap so the last tick label clears the Boom header
+        sx = lambda v: NAME + max(v, 0) / xmax * plot_w  # noqa: E731  (negative games drawn at 0)
+        H = TOPAX + ROW * len(top) + 8
+        s = [f'<svg width="{PW}" height="{H}" font-family=\'{FONT}\'>']
+        s.append(f'<text x="0" y="16" font-size="20" font-weight="700" fill="{INK}">{pos}</text>'
+                 f'<text x="{PW - STATS + 30}" y="16" text-anchor="middle" font-size="12" font-weight="600" fill="{INK2}">Boom</text>'
+                 f'<text x="{PW - 30}" y="16" text-anchor="middle" font-size="12" font-weight="600" fill="{INK2}">Bust</text>')
+        for t in range(0, xmax + 1, 10):
+            s.append(f'<line x1="{sx(t)}" x2="{sx(t)}" y1="{TOPAX - 6}" y2="{H - 8}" stroke="{GRID}"/>'
+                     f'<text x="{sx(t)}" y="{TOPAX - 10}" text-anchor="middle" font-size="11" fill="{INK2}">{t}</text>')
+        for i, r in enumerate(top.itertuples()):
+            cy = TOPAX + ROW * i + ROW / 2
+            pg = games[games.player_id == r.player_id]
+            q1, med, q3 = pg.pts.quantile([0.25, 0.5, 0.75])
+            boom = (pg.wk_rank <= BB_BOOM_RANK).mean()
+            bust = (pg.wk_rank > BB_BUST_RANK[pos]).mean()
+            summary.append((pos, r.name, r.gp, r.ppg, boom, bust))
+            if i % 2 == 0:
+                s.append(f'<rect x="0" y="{cy - ROW / 2}" width="{PW}" height="{ROW}" fill="#f7f7f7"/>')
+            s.append(f'<text x="0" y="{cy + 5}" font-size="14" font-weight="600" fill="{INK}">{html.escape(r.name)}'
+                     f'<tspan font-weight="400" fill="{INK2}" font-size="12"> {r.team}</tspan></text>')
+            s.append(f'<rect x="{sx(q1):.1f}" y="{cy - 7}" width="{sx(q3) - sx(q1):.1f}" height="14" rx="7" '
+                     f'fill="#e3e3e3"/>')
+            for gm in pg.itertuples():
+                c = BB_BOOM if gm.wk_rank <= BB_BOOM_RANK else (BB_BUST if gm.wk_rank > BB_BUST_RANK[pos] else BB_MID)
+                s.append(f'<circle cx="{sx(gm.pts):.1f}" cy="{cy}" r="5" fill="{c}" fill-opacity="0.9" '
+                         f'stroke="{SURFACE}" stroke-width="1"/>')
+            s.append(f'<line x1="{sx(med):.1f}" x2="{sx(med):.1f}" y1="{cy - 10}" y2="{cy + 10}" '
+                     f'stroke="{INK}" stroke-width="2.5"/>')
+            s.append(f'<text x="{PW - STATS + 30}" y="{cy + 5}" text-anchor="middle" font-size="14" '
+                     f'font-weight="600" fill="{INK}">{boom:.0%}</text>'
+                     f'<text x="{PW - 30}" y="{cy + 5}" text-anchor="middle" font-size="14" '
+                     f'font-weight="600" fill="{INK}">{bust:.0%}</text>')
+        s.append("</svg>")
+        panels.append("".join(s))
+
+    def dot(c):
+        return f'<svg width="12" height="12" style="vertical-align:-1px"><circle cx="6" cy="6" r="5" fill="{c}"/></svg>'
+    legend = (f'<div style="font-size:14px;color:{INK};margin:0 0 18px;display:flex;gap:22px;align-items:center">'
+              f'<span>{dot(BB_BOOM)} Boom: top-12 at the position that week</span>'
+              f'<span>{dot(BB_BUST)} Bust: outside the top 24 (QB/TE) or top 36 (RB/WR)</span>'
+              f'<span>{dot(BB_MID)} In between</span>'
+              f'<span><svg width="14" height="14" style="vertical-align:-2px"><line x1="7" x2="7" y1="0" y2="14" stroke="{INK}" stroke-width="2.5"/></svg>'
+              f' Median game · shaded = middle 50% of games</span></div>')
+    grid = (f'<div style="display:grid;grid-template-columns:{PW}px {PW}px;gap:28px 56px">'
+            + "".join(panels) + "</div>")
+    body = (f"<h1>Boom or bust: every game, top scorers at each position</h1>"
+            f'<p class="sub">Each dot is one game, by {scoring_label} points. Top {BB_TOP} per position by '
+            f"points per game, min. {BB_MIN_GAMES} games, {through}; players out for the season removed. "
+            f"Boom/Bust columns = share of their games in each group.</p>"
+            + legend + grid
+            + f'<div class="foot"><span>Data: nflverse</span>'
+              f'<span><b style="color:{INK}">{HANDLE}</b> · {SEASON} season</span></div>')
+    return page("Boom or bust", body, 2 * PW + 56 + 96), pd.DataFrame(
+        summary, columns=["pos", "name", "gp", "ppg", "boom", "bust"])
+
+
 def screenshot(html_path: Path, png_path: Path) -> None:
     js = f"""
 const {{ chromium }} = require('playwright');
@@ -742,6 +828,7 @@ def main() -> None:
     charts["whos_peaking"] = peaking_html
     charts["usage_quadrant"], _ = usage_quadrant(args.scoring, label)
     charts["rookie_scorecard"] = rookie_scorecard(args.scoring, label)
+    charts["boom_bust"], bb = boom_bust(w, label, through)
 
     for name, doc in charts.items():
         h = OUT / f"{name}_{args.scoring}.html"
