@@ -253,6 +253,18 @@ def add_trend_line(svg, boxes, xs, ys, sx, sy, x0, x1):
 QUAD_POSITIONS = ["RB", "WR", "TE"]          # QBs live on a different scale
 QUAD_MIN_GAMES = 6
 QUAD_MIN_XPPG = 10.0                          # expected PPR points per game floor
+# Players confirmed OUT FOR THE SEASON, dropped from the quadrant (a "buy low" call
+# on someone who won't play again is wrong). nflverse has no season-ending flag -
+# reserve/IR doesn't mean done - so this is hand-kept from news, verified 2026-12-07
+# with multiple sources each. Review it whenever a chart is rebuilt.
+SEASON_ENDING = {
+    "00-0038559": "Michael Wilson - neck fracture, season-ending IR (HC Mike LaFleur)",
+    "00-0039075": "Puka Nacua - knee surgery, 4-5 month recovery (HC Sean McVay, ESPN)",
+    "00-0033307": "Kendrick Bourne - fractured tibia (ESPN/Schefter)",
+    "00-0038117": "Wan'Dale Robinson - ankle, out for season (HC Robert Saleh)",
+    "00-0039880": "Malik Washington - torn ACL (HC Jeff Hafley)",
+    "00-0041512": "Jadarian Price - torn ACL in practice (HC Mike Macdonald)",
+}
 LOGO_DIR = RAW / "team_logos"                 # cached, gitignored with the rest of data/raw
 LOGO_R = 12                                   # logo coin radius, px
 
@@ -306,7 +318,11 @@ def usage_quadrant(scoring: str, scoring_label: str):
     g["xp"] = g.exp / g.gp
     g["poe"] = (g.act - g.exp) / g.gp
     g["ppg"] = g.act / g.gp
-    g = g[(g.gp >= QUAD_MIN_GAMES) & (g.xp >= floor)].reset_index(drop=True)
+    g = g[(g.gp >= QUAD_MIN_GAMES) & (g.xp >= floor)]
+    out = g[g.player_id.isin(SEASON_ENDING)]
+    if len(out):
+        print("usage_quadrant: dropped (out for season):", ", ".join(out.name))
+    g = g[~g.player_id.isin(SEASON_ENDING)].reset_index(drop=True)
     split = float(g.xp.median())
     logos = team_logo_uris()
 
@@ -321,7 +337,7 @@ def usage_quadrant(scoring: str, scoring_label: str):
     for t in range(x0, x1 + 1, 2):
         s.append(f'<line x1="{sx(t)}" x2="{sx(t)}" y1="{T}" y2="{H - B}" stroke="{GRID}"/>'
                  f'<text x="{sx(t)}" y="{H - B + 22}" text-anchor="middle" font-size="13" fill="{INK2}">{t}</text>')
-    for t in range(y0, y1 + 1, 2):
+    for t in range(y0 + (y0 % 2), y1 + 1, 2):  # even ticks, so 0 is always labeled
         lbl = f"+{t}" if t > 0 else ("−" + str(-t) if t < 0 else "0")
         s.append(f'<line x1="{L}" x2="{W - R}" y1="{sy(t)}" y2="{sy(t)}" stroke="{GRID}"/>'
                  f'<text x="{L - 10}" y="{sy(t) + 4}" text-anchor="end" font-size="13" fill="{INK2}">{lbl}</text>')
@@ -388,7 +404,7 @@ def usage_quadrant(scoring: str, scoring_label: str):
         px, py = sx(r.xp), sy(r.poe)
         own = coin_index[r.player_id]
         text = html.escape(r.name)
-        tw = 7.0 * len(r.name)
+        tw = 7.6 * len(r.name) + 6  # generous width estimate + padding so names never touch
         placed = False
         # First ring: right next to the coin. Second ring: farther out, joined to the
         # coin by a thin leader line - only used when the first ring is full.
@@ -424,7 +440,7 @@ def usage_quadrant(scoring: str, scoring_label: str):
             f'<p class="sub">Expected points measure a player\'s role: what their targets and carries '
             f"score on average, given depth and field position. Above zero = scoring more "
             f"than that role usually produces; below = less. The solid line is the trend. RB/WR/TE, {scoring_label}, games through "
-            f"Week {last_week}; min. {QUAD_MIN_GAMES} games. Names shown highest points per game first, "
+            f"Week {last_week}; min. {QUAD_MIN_GAMES} games; players out for the season removed. Names shown highest points per game first, "
             f"where space allows.</p>"
             + "".join(s)
             + f'<div class="foot"><span>Data: nflverse (ffopportunity expected points)</span>'
