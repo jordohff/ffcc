@@ -20,6 +20,10 @@ Charts:
   3. usage_quadrant    - RB/WR/TE expected points per game (role) vs. points
                          above/below expected (cashing in or not), from
                          nflverse's ffopportunity model.
+
+Standing preference: every scatter-style chart gets a least-squares trend line
+(add_trend_line). Charts with no x/y relationship to fit (the heatmap, the
+dumbbell) don't.
 """
 
 import argparse
@@ -219,6 +223,32 @@ def whos_peaking(w: pd.DataFrame, scoring_label: str, through: str):
     return page("Who's peaking", body, 2 * pw + 40 + 96), risers, fallers
 
 
+# ---------------------------------------------------------------- shared
+TREND_COLOR = "#666666"
+
+
+def add_trend_line(svg, boxes, xs, ys, sx, sy, x0, x1):
+    """Draw a least-squares trend line across the plot, labeled with its
+    correlation, and reserve the label's spot in `boxes` so player labels
+    avoid it. Standing preference: every scatter chart gets a trend line."""
+    import numpy as np
+
+    slope, intercept = np.polyfit(xs, ys, 1)
+    r = float(np.corrcoef(xs, ys)[0, 1])
+    xa, xb = x0 + 0.2, x1 - 0.2
+    ya, yb = intercept + slope * xa, intercept + slope * xb
+    svg.append(f'<line x1="{sx(xa):.1f}" y1="{sy(ya):.1f}" x2="{sx(xb):.1f}" y2="{sy(yb):.1f}" '
+               f'stroke="{TREND_COLOR}" stroke-width="2" stroke-opacity="0.8"/>')  # solid: the median line is the dashed one
+    # label just above the line's right end
+    lx, ly = sx(xb) - 4, sy(yb) - 10
+    text = f"Trend (r = {r:+.2f})"
+    tw = 7.2 * len(text)
+    svg.append(f'<text x="{lx:.1f}" y="{ly:.1f}" text-anchor="end" font-size="13" font-weight="600" '
+               f'fill="{TREND_COLOR}" stroke="{SURFACE}" stroke-width="3" paint-order="stroke">{text}</text>')
+    boxes.append((lx - tw, ly - 13, lx, ly + 4))
+    return slope, intercept, r
+
+
 # ---------------------------------------------------------------- chart 3
 QUAD_POSITIONS = ["RB", "WR", "TE"]          # QBs live on a different scale
 QUAD_MIN_GAMES = 6
@@ -318,8 +348,13 @@ def usage_quadrant(scoring: str, scoring_label: str):
         (L, T, L + 300, T + 50), (L, H - B - 54, L + 300, H - B),
     ]
 
+    # Trend line (least-squares fit of production on usage), drawn behind the logos.
+    # Every scatter chart in this script gets one - see add_trend_line.
+    add_trend_line(s, boxes, g.xp, g.poe, sx, sy, x0, x1)
+
     # team coins: logo clipped to a circle, with a hairline ring so light logos still read
     pad = LOGO_R + 1
+    first_coin = len(boxes)  # coins are appended right after the reserved boxes
     for r in g.itertuples():
         px, py = sx(r.xp), sy(r.poe)
         s.append(f'<g transform="translate({px:.1f},{py:.1f})">'
@@ -347,7 +382,7 @@ def usage_quadrant(scoring: str, scoring_label: str):
                     return False
         return True
 
-    coin_index = {r.player_id: 4 + i for i, r in enumerate(g.itertuples())}  # 4 corner boxes come first
+    coin_index = {r.player_id: first_coin + i for i, r in enumerate(g.itertuples())}
     labeled = 0
     for r in g.sort_values("ppg", ascending=False).itertuples():
         px, py = sx(r.xp), sy(r.poe)
@@ -387,8 +422,8 @@ def usage_quadrant(scoring: str, scoring_label: str):
 
     body = (f"<h1>Usage vs. production: who's due, who's lucky</h1>"
             f'<p class="sub">Expected points measure a player\'s role: what their targets and carries '
-            f"score on average, given depth and field position. Above the line = scoring more "
-            f"than that role usually produces; below = less. RB/WR/TE, {scoring_label}, games through "
+            f"score on average, given depth and field position. Above zero = scoring more "
+            f"than that role usually produces; below = less. The solid line is the trend. RB/WR/TE, {scoring_label}, games through "
             f"Week {last_week}; min. {QUAD_MIN_GAMES} games. Names shown highest points per game first, "
             f"where space allows.</p>"
             + "".join(s)

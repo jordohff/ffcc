@@ -5284,3 +5284,16 @@ structured data shows. Given this session runs `pull_data.py` with real network 
 fallback should rarely be more than a few days stale in practice - worth revisiting only if the sandbox's
 policy is ever found to have started blocking other hosts this pipeline depends on too.
 
+
+### 2026-12-07 - social-media charts (scripts/make_social_graphs.py)
+
+User started making shareable charts for X (@Jordodata) from free nflverse data only - never the paid
+sources in data/paid/, which can't be posted publicly. 2026 in-season stats now pull into a separate
+`data/raw/inseason/` folder (incl. nflreadpy's ffopportunity expected points) so the draft/weekly models
+keep training on completed seasons only. Charts so far: playoff matchup heatmap, who's-peaking dumbbell,
+usage-vs-production quadrant (team-logo markers, no-overlap labels placed by highest PPG, leader lines
+that may not cross other logos/labels). Preferences: **always include a trend line on scatter-style
+charts**; handle in the footer; credit nflverse; build PPR and half-PPR versions; only suggest non-nflreadpy
+data first if it's genuinely a better fit. Logos come from raw.githubusercontent.com (nflverse-pbp
+squared_logos) - ESPN, Wikipedia, and github.com/.../raw URLs are blocked in the cloud container.
+
