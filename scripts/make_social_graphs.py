@@ -334,9 +334,24 @@ def usage_quadrant(scoring: str, scoring_label: str):
 
     # Label greedily from the highest actual points per game down: each name takes
     # the first free spot around its coin, and is skipped if none is free.
+    def line_clear(px, py, end, own):
+        """A leader line must not pass over any other logo or label, or a reader
+        could match the name to the wrong player. Sampled along its length."""
+        for k in range(1, 21):
+            t = k / 20
+            qx, qy = px + (end[0] - px) * t, py + (end[1] - py) * t
+            if (qx - px) ** 2 + (qy - py) ** 2 <= (LOGO_R + 1) ** 2:
+                continue  # still inside its own logo
+            for i, o in enumerate(boxes):
+                if i != own and o[0] <= qx <= o[2] and o[1] <= qy <= o[3]:
+                    return False
+        return True
+
+    coin_index = {r.player_id: 4 + i for i, r in enumerate(g.itertuples())}  # 4 corner boxes come first
     labeled = 0
     for r in g.sort_values("ppg", ascending=False).itertuples():
         px, py = sx(r.xp), sy(r.poe)
+        own = coin_index[r.player_id]
         text = html.escape(r.name)
         tw = 7.0 * len(r.name)
         placed = False
@@ -352,7 +367,7 @@ def usage_quadrant(scoring: str, scoring_label: str):
                        (px + o - 4, py + o + 8, "start", (px + o - 5, py + o - 4, px + o - 4 + tw, py + o + 11), (px + o - 5, py + o)),
                        (px - o + 4, py + o + 8, "end", (px - o + 4 - tw, py + o - 4, px - o + 5, py + o + 11), (px - o + 5, py + o))]
             for tx, ty, anchor, box, end in options:
-                if free(box):
+                if free(box) and (not lead or line_clear(px, py, end, own)):
                     boxes.append(box)
                     if lead:
                         # leader runs from the coin's edge toward the label
