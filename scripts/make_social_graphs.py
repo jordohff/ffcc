@@ -23,6 +23,8 @@ Charts:
 
   4. backfield_splits  - 12 most split backfields: weekly share of RB carries +
                          targets per back (scoring-independent, one file).
+  5. rookie_scorecard  - 2026 rookie RB/WR/TE points per game vs. draft pick,
+                         over the range past rookies at that pick scored.
 
 Standing preference: every scatter-style chart gets a least-squares trend line
 (add_trend_line). Charts with no x/y relationship to fit (the heatmap, the
@@ -230,7 +232,7 @@ def whos_peaking(w: pd.DataFrame, scoring_label: str, through: str):
 TREND_COLOR = "#666666"
 
 
-def add_trend_line(svg, boxes, xs, ys, sx, sy, x0, x1):
+def add_trend_line(svg, boxes, xs, ys, sx, sy, x0, x1, label_end="right"):
     """Draw a least-squares trend line across the plot, labeled with its
     correlation, and reserve the label's spot in `boxes` so player labels
     avoid it. Standing preference: every scatter chart gets a trend line."""
@@ -242,13 +244,18 @@ def add_trend_line(svg, boxes, xs, ys, sx, sy, x0, x1):
     ya, yb = intercept + slope * xa, intercept + slope * xb
     svg.append(f'<line x1="{sx(xa):.1f}" y1="{sy(ya):.1f}" x2="{sx(xb):.1f}" y2="{sy(yb):.1f}" '
                f'stroke="{TREND_COLOR}" stroke-width="2" stroke-opacity="0.8"/>')  # solid: the median line is the dashed one
-    # label just above the line's right end
-    lx, ly = sx(xb) - 4, sy(yb) - 10
+    # label just above one end of the line (whichever end the chart leaves open)
     text = f"Trend (r = {r:+.2f})"
     tw = 7.2 * len(text)
-    svg.append(f'<text x="{lx:.1f}" y="{ly:.1f}" text-anchor="end" font-size="13" font-weight="600" '
+    if label_end == "right":
+        lx, ly, anchor = sx(xb) - 4, sy(yb) - 10, "end"
+        box = (lx - tw, ly - 13, lx, ly + 4)
+    else:
+        lx, ly, anchor = sx(xa) + 4, sy(ya) - 10, "start"
+        box = (lx, ly - 13, lx + tw, ly + 4)
+    svg.append(f'<text x="{lx:.1f}" y="{ly:.1f}" text-anchor="{anchor}" font-size="13" font-weight="600" '
                f'fill="{TREND_COLOR}" stroke="{SURFACE}" stroke-width="3" paint-order="stroke">{text}</text>')
-    boxes.append((lx - tw, ly - 13, lx, ly + 4))
+    boxes.append(box)
     return slope, intercept, r
 
 
@@ -298,6 +305,81 @@ def team_logo_uris() -> dict[str, str]:
             path.write_bytes(resp.content)
         uris[r.team_abbr] = "data:image/png;base64," + base64.b64encode(path.read_bytes()).decode()
     return uris
+
+
+def place_labels(svg, boxes, items, area) -> int:
+    """Label logo coins without overlap. `items` is (x, y, own box index, name),
+    already in priority order: each name takes the first free spot around its
+    coin, and is skipped if none is free. `boxes` holds everything to avoid
+    (captions, other coins, earlier labels). Returns how many were placed."""
+    left, top, right, bottom = area
+
+    def free(b):
+        return (b[0] > left and b[2] < right and b[1] > top and b[3] < bottom
+                and all(b[2] < o[0] or b[0] > o[2] or b[3] < o[1] or b[1] > o[3] for o in boxes))
+
+    def line_clear(px, py, end, own):
+        """A leader line must not pass over any other logo or label, or a reader
+        could match the name to the wrong player. Sampled along its length."""
+        for k in range(1, 21):
+            t = k / 20
+            qx, qy = px + (end[0] - px) * t, py + (end[1] - py) * t
+            if (qx - px) ** 2 + (qy - py) ** 2 <= (LOGO_R + 1) ** 2:
+                continue  # still inside its own logo
+            for i, o in enumerate(boxes):
+                if i != own and o[0] <= qx <= o[2] and o[1] <= qy <= o[3]:
+                    return False
+        return True
+
+    labeled = 0
+    for px, py, own, name in items:
+        text = html.escape(name)
+        tw = 7.6 * len(name) + 6  # generous width estimate + padding so names never touch
+        placed = False
+        # First ring: right next to the coin. Outer rings: farther out, joined to the
+        # coin by a thin leader line - only used when the first ring is full.
+        for o, lead in ((LOGO_R + 3, False), (LOGO_R + 22, True), (LOGO_R + 42, True)):
+            options = [(px + o, py + 4, "start", (px + o - 1, py - 9, px + o + tw, py + 7), (px + o - 2, py)),
+                       (px - o, py + 4, "end", (px - o - tw, py - 9, px - o + 1, py + 7), (px - o + 2, py)),
+                       (px, py - o - 3, "middle", (px - tw / 2, py - o - 15, px + tw / 2, py - o), (px, py - o)),
+                       (px, py + o + 12, "middle", (px - tw / 2, py + o, px + tw / 2, py + o + 15), (px, py + o)),
+                       (px + o - 4, py - o + 2, "start", (px + o - 5, py - o - 10, px + o - 4 + tw, py - o + 5), (px + o - 5, py - o)),
+                       (px - o + 4, py - o + 2, "end", (px - o + 4 - tw, py - o - 10, px - o + 5, py - o + 5), (px - o + 5, py - o)),
+                       (px + o - 4, py + o + 8, "start", (px + o - 5, py + o - 4, px + o - 4 + tw, py + o + 11), (px + o - 5, py + o)),
+                       (px - o + 4, py + o + 8, "end", (px - o + 4 - tw, py + o - 4, px - o + 5, py + o + 11), (px - o + 5, py + o))]
+            for tx, ty, anchor, box, end in options:
+                if free(box) and (not lead or line_clear(px, py, end, own)):
+                    boxes.append(box)
+                    if lead:
+                        # leader runs from the coin's edge toward the label
+                        dx, dy = end[0] - px, end[1] - py
+                        n = (dx * dx + dy * dy) ** 0.5 or 1
+                        svg.append(f'<line x1="{px + dx / n * (LOGO_R + 1):.1f}" y1="{py + dy / n * (LOGO_R + 1):.1f}" '
+                                   f'x2="{end[0]:.1f}" y2="{end[1]:.1f}" stroke="#9c9c9c" stroke-width="1"/>')
+                    svg.append(f'<text x="{tx:.1f}" y="{ty:.1f}" text-anchor="{anchor}" font-size="12.5" '
+                               f'font-weight="600" fill="{INK}" stroke="{SURFACE}" stroke-width="3" '
+                               f'paint-order="stroke">{text}</text>')
+                    labeled += 1
+                    placed = True
+                    break
+            if placed:
+                break
+    return labeled
+
+
+def draw_coins(svg, boxes, points, logos):
+    """Team-logo coins (logo clipped to a circle, hairline ring so light logos
+    still read). `points` is (x, y, team). Each coin's box is appended to
+    `boxes`; returns the index of the first one."""
+    first = len(boxes)
+    pad = LOGO_R + 1
+    for px, py, team in points:
+        svg.append(f'<g transform="translate({px:.1f},{py:.1f})">'
+                   f'<image href="{logos[team]}" x="{-LOGO_R}" y="{-LOGO_R}" width="{2 * LOGO_R}" '
+                   f'height="{2 * LOGO_R}" clip-path="url(#coin)"/>'
+                   f'<circle r="{LOGO_R}" fill="none" stroke="rgba(11,11,11,0.18)" stroke-width="1"/></g>')
+        boxes.append((px - pad, py - pad, px + pad, py + pad))
+    return first
 
 
 def usage_quadrant(scoring: str, scoring_label: str):
@@ -371,72 +453,12 @@ def usage_quadrant(scoring: str, scoring_label: str):
     # Every scatter chart in this script gets one - see add_trend_line.
     add_trend_line(s, boxes, g.xp, g.poe, sx, sy, x0, x1)
 
-    # team coins: logo clipped to a circle, with a hairline ring so light logos still read
-    pad = LOGO_R + 1
-    first_coin = len(boxes)  # coins are appended right after the reserved boxes
-    for r in g.itertuples():
-        px, py = sx(r.xp), sy(r.poe)
-        s.append(f'<g transform="translate({px:.1f},{py:.1f})">'
-                 f'<image href="{logos[r.team]}" x="{-LOGO_R}" y="{-LOGO_R}" width="{2 * LOGO_R}" '
-                 f'height="{2 * LOGO_R}" clip-path="url(#coin)"/>'
-                 f'<circle r="{LOGO_R}" fill="none" stroke="rgba(11,11,11,0.18)" stroke-width="1"/></g>')
-        boxes.append((px - pad, py - pad, px + pad, py + pad))
-
-    def free(b):
-        return (b[0] > L and b[2] < W - R and b[1] > T and b[3] < H - B
-                and all(b[2] < o[0] or b[0] > o[2] or b[3] < o[1] or b[1] > o[3] for o in boxes))
-
-    # Label greedily from the highest actual points per game down: each name takes
-    # the first free spot around its coin, and is skipped if none is free.
-    def line_clear(px, py, end, own):
-        """A leader line must not pass over any other logo or label, or a reader
-        could match the name to the wrong player. Sampled along its length."""
-        for k in range(1, 21):
-            t = k / 20
-            qx, qy = px + (end[0] - px) * t, py + (end[1] - py) * t
-            if (qx - px) ** 2 + (qy - py) ** 2 <= (LOGO_R + 1) ** 2:
-                continue  # still inside its own logo
-            for i, o in enumerate(boxes):
-                if i != own and o[0] <= qx <= o[2] and o[1] <= qy <= o[3]:
-                    return False
-        return True
-
+    first_coin = draw_coins(s, boxes, [(sx(r.xp), sy(r.poe), r.team) for r in g.itertuples()], logos)
     coin_index = {r.player_id: first_coin + i for i, r in enumerate(g.itertuples())}
-    labeled = 0
-    for r in g.sort_values("ppg", ascending=False).itertuples():
-        px, py = sx(r.xp), sy(r.poe)
-        own = coin_index[r.player_id]
-        text = html.escape(r.name)
-        tw = 7.6 * len(r.name) + 6  # generous width estimate + padding so names never touch
-        placed = False
-        # First ring: right next to the coin. Second ring: farther out, joined to the
-        # coin by a thin leader line - only used when the first ring is full.
-        for o, lead in ((LOGO_R + 3, False), (LOGO_R + 22, True), (LOGO_R + 42, True)):
-            options = [(px + o, py + 4, "start", (px + o - 1, py - 9, px + o + tw, py + 7), (px + o - 2, py)),
-                       (px - o, py + 4, "end", (px - o - tw, py - 9, px - o + 1, py + 7), (px - o + 2, py)),
-                       (px, py - o - 3, "middle", (px - tw / 2, py - o - 15, px + tw / 2, py - o), (px, py - o)),
-                       (px, py + o + 12, "middle", (px - tw / 2, py + o, px + tw / 2, py + o + 15), (px, py + o)),
-                       (px + o - 4, py - o + 2, "start", (px + o - 5, py - o - 10, px + o - 4 + tw, py - o + 5), (px + o - 5, py - o)),
-                       (px - o + 4, py - o + 2, "end", (px - o + 4 - tw, py - o - 10, px - o + 5, py - o + 5), (px - o + 5, py - o)),
-                       (px + o - 4, py + o + 8, "start", (px + o - 5, py + o - 4, px + o - 4 + tw, py + o + 11), (px + o - 5, py + o)),
-                       (px - o + 4, py + o + 8, "end", (px - o + 4 - tw, py + o - 4, px - o + 5, py + o + 11), (px - o + 5, py + o))]
-            for tx, ty, anchor, box, end in options:
-                if free(box) and (not lead or line_clear(px, py, end, own)):
-                    boxes.append(box)
-                    if lead:
-                        # leader runs from the coin's edge toward the label
-                        dx, dy = end[0] - px, end[1] - py
-                        n = (dx * dx + dy * dy) ** 0.5 or 1
-                        s.append(f'<line x1="{px + dx / n * (LOGO_R + 1):.1f}" y1="{py + dy / n * (LOGO_R + 1):.1f}" '
-                                 f'x2="{end[0]:.1f}" y2="{end[1]:.1f}" stroke="#9c9c9c" stroke-width="1"/>')
-                    s.append(f'<text x="{tx:.1f}" y="{ty:.1f}" text-anchor="{anchor}" font-size="12.5" '
-                             f'font-weight="600" fill="{INK}" stroke="{SURFACE}" stroke-width="3" '
-                             f'paint-order="stroke">{text}</text>')
-                    labeled += 1
-                    placed = True
-                    break
-            if placed:
-                break
+    labeled = place_labels(
+        s, boxes, [(sx(r.xp), sy(r.poe), coin_index[r.player_id], r.name)
+                   for r in g.sort_values("ppg", ascending=False).itertuples()],
+        (L, T, W - R, H - B))
     s.append("</svg>")
 
     body = (f"<h1>Usage vs. production: who's due, who's lucky</h1>"
@@ -557,6 +579,137 @@ def backfield_splits():
     return page("Backfield committees", body, cols * PW + (cols - 1) * 36 + 96)
 
 
+# ---------------------------------------------------------------- chart 5
+RK_POSITIONS = ["RB", "WR", "TE"]   # rookie QBs score on a different scale
+RK_MIN_GAMES = 4
+RK_BAND = "#257de0"                 # palette slot 1: the historical range
+RK_WINDOW = 0.45                    # +/- this much log(pick) per band point (about +/-57%)
+RK_MIN_SAMPLE = 25                  # widen the window until it holds this many past rookies
+
+
+def rookie_scorecard(scoring: str, scoring_label: str):
+    """2026 rookies' points per game vs. where they were drafted, over the range
+    rookies drafted at that spot scored from 2010-2025."""
+    import numpy as np
+
+    def ppg_table(w):
+        w = w[w.season_type == "REG"].copy()
+        w["pts"] = w.fantasy_points_ppr if scoring == "ppr" else (w.fantasy_points + w.fantasy_points_ppr) / 2
+        return (w.sort_values("week")
+                 .groupby(["player_id", "season"])
+                 .agg(gp=("week", "nunique"), pts=("pts", "sum"),
+                      name=("player_display_name", "last"), cur_team=("team", "last"))
+                 .reset_index())
+
+    picks = pd.read_parquet(RAW / "draft_picks.parquet")
+    picks = picks[picks.position.isin(RK_POSITIONS)]
+
+    # history: each player's rookie season (the season they were drafted)
+    hist = picks[picks.season < SEASON].merge(
+        ppg_table(pd.read_parquet(RAW / "weekly_stats.parquet")),
+        left_on=["gsis_id", "season"], right_on=["player_id", "season"])
+    hist = hist[hist.gp >= RK_MIN_GAMES]
+    hist["ppg"] = hist.pts / hist.gp
+    hist["lp"] = np.log(hist.pick)
+
+    w26 = pd.read_parquet(INSEASON / f"weekly_stats_{SEASON}.parquet")
+    last_week = int(w26[w26.season_type == "REG"].week.max())
+    cls = picks[picks.season == SEASON].merge(
+        ppg_table(w26), left_on=["gsis_id", "season"], right_on=["player_id", "season"])
+    cls = cls[cls.gp >= RK_MIN_GAMES]
+    out = cls[cls.player_id.isin(SEASON_ENDING)]
+    if len(out):
+        print("rookie_scorecard: dropped (out for season):", ", ".join(out.name))
+    cls = cls[~cls.player_id.isin(SEASON_ENDING)].reset_index(drop=True)
+    cls["ppg"] = cls.pts / cls.gp
+    cls["lp"] = np.log(cls.pick)
+
+    def nearby(lp):
+        """Past rookies drafted near this log(pick). Few RB/WR/TE go in the top
+        handful of picks, so the window widens there until it has enough of them."""
+        win = RK_WINDOW
+        while True:
+            v = hist.ppg[(hist.lp - lp).abs() <= win]
+            if len(v) >= RK_MIN_SAMPLE:
+                return v
+            win += 0.05
+
+    # band: percentiles of historical rookie ppg within a sliding window on log(pick)
+    band = np.array([[gpt, *np.percentile(nearby(gpt), [10, 25, 50, 75, 90])]
+                     for gpt in np.linspace(0, np.log(257), 60)])
+    # light smoothing (5-point moving average, edges padded) so small samples don't make it jagged
+    padded = np.pad(band[:, 1:], ((2, 2), (0, 0)), mode="edge")
+    band[:, 1:] = np.stack([np.convolve(padded[:, j], np.ones(5) / 5, mode="valid")
+                            for j in range(5)], axis=1)
+    # where each 2026 rookie sits in that history (share of past rookies near his slot he's outscoring)
+    cls["pctile"] = [100 * (nearby(r.lp) < r.ppg).mean() for r in cls.itertuples()]
+
+    W, H, L, R, T, B = 1600, 900, 70, 30, 20, 56
+    x0, x1 = -0.12, np.log(257) + 0.12
+    y0 = min(0, int(np.floor(cls.ppg.min())))
+    y1 = int(max(cls.ppg.max(), band[:, 5].max())) + 2
+    sx = lambda v: L + (v - x0) / (x1 - x0) * (W - L - R)  # noqa: E731
+    sy = lambda v: T + (y1 - v) / (y1 - y0) * (H - T - B)  # noqa: E731
+
+    s = [f'<svg width="{W}" height="{H}" font-family=\'{FONT}\'>',
+         f'<defs><clipPath id="coin"><circle cx="0" cy="0" r="{LOGO_R}"/></clipPath></defs>']
+    for t in range(y0, y1 + 1, 2):
+        s.append(f'<line x1="{L}" x2="{W - R}" y1="{sy(t)}" y2="{sy(t)}" stroke="{GRID}"/>'
+                 f'<text x="{L - 10}" y="{sy(t) + 4}" text-anchor="end" font-size="13" fill="{INK2}">{t}</text>')
+    for pk in [1, 2, 4, 8, 16, 32, 64, 128, 256]:
+        s.append(f'<line x1="{sx(np.log(pk))}" x2="{sx(np.log(pk))}" y1="{T}" y2="{H - B}" stroke="{GRID}"/>'
+                 f'<text x="{sx(np.log(pk))}" y="{H - B + 22}" text-anchor="middle" font-size="13" '
+                 f'fill="{INK2}">#{pk}</text>')
+    s.append(f'<text x="{(L + W - R) / 2}" y="{H - 8}" text-anchor="middle" font-size="14" fill="{INK2}">'
+             f'Overall draft pick (log scale: each step doubles)</text>')
+    s.append(f'<text transform="translate(16,{(T + H - B) / 2}) rotate(-90)" text-anchor="middle" '
+             f'font-size="14" fill="{INK2}">{scoring_label} points per game</text>')
+
+    def area(lo, hi):
+        top = " ".join(f"{sx(r[0]):.1f},{sy(r[hi]):.1f}" for r in band)
+        bot = " ".join(f"{sx(r[0]):.1f},{sy(r[lo]):.1f}" for r in band[::-1])
+        return f"{top} {bot}"
+    s.append(f'<polygon points="{area(1, 5)}" fill="{RK_BAND}" fill-opacity="0.10"/>'
+             f'<polygon points="{area(2, 4)}" fill="{RK_BAND}" fill-opacity="0.20"/>'
+             f'<polyline points="{" ".join(f"{sx(r[0]):.1f},{sy(r[3]):.1f}" for r in band)}" '
+             f'fill="none" stroke="{RK_BAND}" stroke-width="2"/>')
+
+    # legend for the band, top right
+    lx, ly = W - R - 330, T + 18
+    s.append(f'<rect x="{lx}" y="{ly - 11}" width="22" height="14" fill="{RK_BAND}" fill-opacity="0.10"/>'
+             f'<text x="{lx + 30}" y="{ly}" font-size="13" fill="{INK}">Middle 80% of past rookies at that pick</text>'
+             f'<rect x="{lx}" y="{ly + 11}" width="22" height="14" fill="{RK_BAND}" fill-opacity="0.30"/>'
+             f'<text x="{lx + 30}" y="{ly + 22}" font-size="13" fill="{INK}">Middle 50%</text>'
+             f'<line x1="{lx}" x2="{lx + 22}" y1="{ly + 40}" y2="{ly + 40}" stroke="{RK_BAND}" stroke-width="2"/>'
+             f'<text x="{lx + 30}" y="{ly + 44}" font-size="13" fill="{INK}">Median, 2010–2025</text>')
+    boxes = [(lx - 6, ly - 16, W - R, ly + 50)]
+
+    add_trend_line(s, boxes, cls.lp, cls.ppg, sx, sy, x0, x1, label_end="left")
+
+    logos = team_logo_uris()
+    first = draw_coins(s, boxes, [(sx(r.lp), sy(r.ppg), r.cur_team) for r in cls.itertuples()], logos)
+    labeled = place_labels(
+        s, boxes, [(sx(r.lp), sy(r.ppg), first + i, r.name)
+                   for i, r in sorted(enumerate(cls.itertuples()), key=lambda t: -t[1].ppg)],
+        (L, T, W - R, H - B))
+    s.append("</svg>")
+
+    above = cls[cls.pctile >= 75].sort_values("pctile", ascending=False)
+    body = (f"<h1>Rookie report card: who's beating their draft slot</h1>"
+            f'<p class="sub">Each logo is a {SEASON} rookie, placed by draft pick and {scoring_label} points '
+            f"per game. The blue band is how rookies drafted around that pick scored in their first "
+            f"season, 2010–2025; above the band = outplaying the slot. The gray line is the trend "
+            f"for this class. RB/WR/TE, games through Week {last_week}, min. {RK_MIN_GAMES} games; "
+            f"players out for the season removed. Names shown highest points per game first, where space allows.</p>"
+            + "".join(s)
+            + f'<div class="foot"><span>Data: nflverse</span>'
+              f'<span><b style="color:{INK}">{HANDLE}</b> · {SEASON} season</span></div>')
+    print(f"rookie_scorecard: labeled {labeled} of {len(cls)} rookies; "
+          f"{len(hist)} historical rookie seasons")
+    print(above[["pick", "name", "position", "cur_team", "gp", "ppg", "pctile"]].round(1).to_string())
+    return page("Rookie report card", body, W + 96)
+
+
 def screenshot(html_path: Path, png_path: Path) -> None:
     js = f"""
 const {{ chromium }} = require('playwright');
@@ -588,6 +741,7 @@ def main() -> None:
     peaking_html, risers, fallers = whos_peaking(w, label, through)
     charts["whos_peaking"] = peaking_html
     charts["usage_quadrant"], _ = usage_quadrant(args.scoring, label)
+    charts["rookie_scorecard"] = rookie_scorecard(args.scoring, label)
 
     for name, doc in charts.items():
         h = OUT / f"{name}_{args.scoring}.html"
