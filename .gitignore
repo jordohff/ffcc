@@ -18,6 +18,7 @@ output/projections/*
 !output/projections/.gitkeep
 output/draft_rankings/*
 !output/draft_rankings/.gitkeep
+output/graphs/*
 
 # Paid third-party data (FantasyPoints, etc.) - kept local only, not
 # committed, since redistributing someone else's licensed data isn't ours
