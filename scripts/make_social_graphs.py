@@ -32,6 +32,8 @@ Charts:
   8. te_snaps_targets  - TE snap share vs. targets per snap (stand-in for route
                          share vs. TPRR: no free 2026 routes data). One file.
   9. qb_epa_cpoe       - QB EPA per play vs. completion % over expected. One file.
+ 10. neutral_proe      - neutral-situation pass rate over expected per team, season
+                         bar + last-4-weeks dot. One file.
 
 Standing preference: every scatter-style chart gets a least-squares trend line
 (add_trend_line). Charts with no x/y relationship to fit (the heatmap, the
@@ -1071,6 +1073,82 @@ def qb_epa_cpoe():
     return page("QB EPA vs CPOE", body, W + 96)
 
 
+# ---------------------------------------------------------------- chart 10
+PROE_RECENT = 4                     # "last N weeks" dot
+PROE_PASS, PROE_RUN = "#257de0", "#f47230"   # two categories (pass-lean / run-lean), not good vs bad
+
+
+def neutral_proe():
+    """Pass rate over expected in neutral situations, every team: season bar +
+    last-4-weeks dot. Neutral = win probability 20-80%, downs 1-3, more than
+    two minutes left in the half (the usual nflfastR definition)."""
+    d = load_pbp()
+    d = d[d.xpass.notna() & d.wp.between(0.2, 0.8) & d.down.isin([1, 2, 3])
+          & (d.half_seconds_remaining > 120)].copy()
+    last_week = int(d.week.max())
+    recent = d.week > last_week - PROE_RECENT
+    d["is_pass"] = (d["pass"] == 1).astype(float)
+    season = d.groupby("posteam").agg(proe=("pass_oe", "mean"), rate=("is_pass", "mean"), n=("epa", "size"))
+    rec = d[recent].groupby("posteam").pass_oe.mean().rename("recent")
+    t = season.join(rec).reset_index(names="team").sort_values("proe", ascending=False).reset_index(drop=True)
+    logos = team_logo_uris()
+
+    W, ROW, T, NAMEW = 1300, 30, 46, 120
+    H = T + ROW * len(t) + 40
+    lo = min(t.proe.min(), t.recent.min()) - 2
+    hi = max(t.proe.max(), t.recent.max()) + 2
+    PL, PR = NAMEW + 20, W - 290
+    COLS = [(W - 250, "Season"), (W - 160, f"Last {PROE_RECENT} wks"), (W - 60, "Neutral pass rate")]
+    sx = lambda v: PL + (v - lo) / (hi - lo) * (PR - PL)  # noqa: E731
+    s = [f'<svg width="{W}" height="{H}" font-family=\'{FONT}\'>',
+         f'<defs><clipPath id="coin"><circle cx="0" cy="0" r="11"/></clipPath></defs>']
+    step = 2 if hi - lo < 24 else 4
+    for v in range(int(lo) // step * step, int(hi) + 1, step):
+        if lo <= v <= hi:
+            lbl = f"+{v}%" if v > 0 else ("−" + str(-v) + "%" if v < 0 else "0")
+            s.append(f'<line x1="{sx(v):.1f}" x2="{sx(v):.1f}" y1="{T - 8}" y2="{H - 34}" stroke="{GRID}"/>'
+                     f'<text x="{sx(v):.1f}" y="{T - 14}" text-anchor="middle" font-size="12" fill="{INK2}">{lbl}</text>')
+    for cx, head in COLS:
+        s.append(f'<text x="{cx}" y="{T - 14}" text-anchor="middle" font-size="12" font-weight="600" fill="{INK2}">{head}</text>')
+    for i, r in t.iterrows():
+        cy = T + ROW * i + ROW / 2
+        if i % 2 == 0:
+            s.append(f'<rect x="0" y="{cy - ROW / 2}" width="{W}" height="{ROW}" fill="#f7f7f7"/>')
+        s.append(f'<g transform="translate(14,{cy})"><image href="{logos[r.team]}" x="-11" y="-11" width="22" '
+                 f'height="22" clip-path="url(#coin)"/><circle r="11" fill="none" stroke="rgba(11,11,11,0.18)"/></g>'
+                 f'<text x="34" y="{cy + 5}" font-size="14" font-weight="600" fill="{INK}">{r.team}</text>')
+        x0, x1 = sorted([sx(0), sx(r.proe)])
+        c = PROE_PASS if r.proe >= 0 else PROE_RUN
+        s.append(f'<rect x="{x0:.1f}" y="{cy - 9}" width="{max(x1 - x0, 1):.1f}" height="18" rx="3" fill="{c}"/>')
+        if pd.notna(r.recent):
+            s.append(f'<circle cx="{sx(r.recent):.1f}" cy="{cy}" r="5.5" fill="{SURFACE}" stroke="{INK}" stroke-width="2"/>')
+        rec_txt = f"{r.recent:+.1f}" if pd.notna(r.recent) else "–"
+        for (cx, _), txt, wgt, col in zip(COLS, [f"{r.proe:+.1f}", rec_txt, f"{r.rate:.0%}"],
+                                          ["700", "400", "400"], [INK, INK, INK2]):
+            s.append(f'<text x="{cx}" y="{cy + 5}" text-anchor="middle" font-size="13.5" font-weight="{wgt}" fill="{col}">{txt}</text>')
+    s.append(f'<line x1="{sx(0):.1f}" x2="{sx(0):.1f}" y1="{T - 8}" y2="{H - 34}" stroke="#9c9c9c" stroke-width="1.5"/>')
+    s.append(f'<text x="{sx(0) + 8:.1f}" y="{H - 14}" font-size="13" font-weight="600" fill="{PROE_PASS}">Passes more than expected →</text>'
+             f'<text x="{sx(0) - 8:.1f}" y="{H - 14}" text-anchor="end" font-size="13" font-weight="600" fill="#c4561d">← Runs more than expected</text>')
+    s.append("</svg>")
+
+    def sw(c):
+        return f'<svg width="14" height="12" style="vertical-align:-1px"><rect width="14" height="12" rx="2" fill="{c}"/></svg>'
+    legend = (f'<div style="font-size:14px;color:{INK};margin:0 0 14px;display:flex;gap:22px;align-items:center">'
+              f'<span>{sw(PROE_PASS)} {sw(PROE_RUN)} Season</span>'
+              f'<span><svg width="14" height="14" style="vertical-align:-2px"><circle cx="7" cy="7" r="5" fill="{SURFACE}" '
+              f'stroke="{INK}" stroke-width="2"/></svg> Last {PROE_RECENT} weeks</span></div>')
+    print(t.round(1).to_string(index=False))
+    body = (f"<h1>Who throws when they don't have to</h1>"
+            f'<p class="sub">Pass rate over expected (PROE) in neutral situations: how much more (or less) often a team '
+            f"passes than an average team would in the same spot, by down, distance, field position, score and time. "
+            f"Neutral = win probability 20–80%, downs 1–3, outside the last two minutes of each half. "
+            f"Regular season through Week {last_week}.</p>"
+            + legend + "".join(s)
+            + f'<div class="foot"><span>Data: nflverse (nflfastR expected pass model)</span>'
+              f'<span><b style="color:{INK}">{HANDLE}</b> · {SEASON} season</span></div>')
+    return page("Neutral PROE", body, W + 96)
+
+
 def screenshot(html_path: Path, png_path: Path) -> None:
     js = f"""
 const {{ chromium }} = require('playwright');
@@ -1116,7 +1194,8 @@ def main() -> None:
     for name, doc in {"backfield_splits": backfield_splits(),
                       "team_tiers": team_tiers(),
                       "te_snaps_targets": te_snaps_targets(),
-                      "qb_epa_cpoe": qb_epa_cpoe()}.items():
+                      "qb_epa_cpoe": qb_epa_cpoe(),
+                      "neutral_proe": neutral_proe()}.items():
         h, p = OUT / f"{name}.html", OUT / f"{name}.png"
         h.write_text(doc, encoding="utf-8")
         screenshot(h, p)
