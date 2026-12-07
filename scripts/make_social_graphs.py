@@ -29,6 +29,8 @@ Charts:
                          week's positional finish (top-12 boom / bust).
   7. team_tiers        - offensive vs. defensive EPA per play, every team
                          (scoring-independent, one file).
+  8. te_snaps_targets  - TE snap share vs. targets per snap (stand-in for route
+                         share vs. TPRR: no free 2026 routes data). One file.
 
 Standing preference: every scatter-style chart gets a least-squares trend line
 (add_trend_line). Charts with no x/y relationship to fit (the heatmap, the
@@ -894,6 +896,101 @@ def team_tiers():
     return page("Team tiers", body, W + 96)
 
 
+# ---------------------------------------------------------------- chart 8
+TE_MIN_GAMES = 6
+TE_MIN_SNAP_SHARE = 0.30
+
+
+def te_snaps_targets():
+    """TE snap share vs. targets per snap. A stand-in for route share vs.
+    targets per route run (TPRR): route counts come from nflverse's
+    participation data, which stops at 2025 (no 2026 file is published), so
+    2026 can only use snaps - which also count snaps spent blocking."""
+    snaps = pd.read_parquet(INSEASON / f"snap_share_{SEASON}.parquet")
+    snaps = snaps[(snaps.game_type == "REG") & (snaps.position == "TE") & (snaps.offense_snaps > 0)].copy()
+    snaps["team_snaps"] = snaps.offense_snaps / snaps.offense_pct
+    w = pd.read_parquet(INSEASON / f"weekly_stats_{SEASON}.parquet")
+    w = w[w.season_type == "REG"][["player_id", "week", "player_display_name", "targets"]]
+    d = snaps.merge(w, on=["player_id", "week"], how="left")
+    d["targets"] = d.targets.fillna(0)  # on the field, no stat line = no targets
+    last_week = int(d.week.max())
+    d = d.sort_values("week")
+    g = (d.groupby("player_id")
+          .agg(team=("team", "last"), gp=("week", "nunique"), snaps=("offense_snaps", "sum"),
+               team_snaps=("team_snaps", "sum"), tgt=("targets", "sum"))
+          .reset_index())
+    names = w.sort_values("week").groupby("player_id").player_display_name.last()
+    g["name"] = g.player_id.map(names)
+    g["share"] = g.snaps / g.team_snaps
+    g["tps"] = g.tgt / g.snaps
+    g = g[(g.gp >= TE_MIN_GAMES) & (g.share >= TE_MIN_SNAP_SHARE) & g.name.notna()]
+    out = g[g.player_id.isin(SEASON_ENDING)]
+    if len(out):
+        print("te_snaps_targets: dropped (out for season):", ", ".join(out.name))
+    g = g[~g.player_id.isin(SEASON_ENDING)].reset_index(drop=True)
+    sx_split, sy_split = float(g.share.median()), float(g.tps.median())
+    logos = team_logo_uris()
+
+    W, H, L, R, T, B = 1600, 1000, 80, 30, 20, 56
+    x0, x1 = 0.25, 1.0
+    y0, y1 = 0.0, round(float(g.tps.max()) + 0.03, 2)
+    sx = lambda v: L + (v - x0) / (x1 - x0) * (W - L - R)  # noqa: E731
+    sy = lambda v: T + (y1 - v) / (y1 - y0) * (H - T - B)  # noqa: E731
+
+    s = [f'<svg width="{W}" height="{H}" font-family=\'{FONT}\'>',
+         f'<defs><clipPath id="coin"><circle cx="0" cy="0" r="{LOGO_R}"/></clipPath></defs>']
+    for k in range(5, 21):
+        t = k * 0.05
+        s.append(f'<line x1="{sx(t):.1f}" x2="{sx(t):.1f}" y1="{T}" y2="{H - B}" stroke="{GRID}"/>'
+                 f'<text x="{sx(t):.1f}" y="{H - B + 22}" text-anchor="middle" font-size="13" fill="{INK2}">{t:.0%}</text>')
+    t = 0.0
+    while t <= y1 + 1e-9:
+        s.append(f'<line x1="{L}" x2="{W - R}" y1="{sy(t):.1f}" y2="{sy(t):.1f}" stroke="{GRID}"/>'
+                 f'<text x="{L - 10}" y="{sy(t) + 4:.1f}" text-anchor="end" font-size="13" fill="{INK2}">{t:.2f}</text>')
+        t = round(t + 0.04, 2)
+    s.append(f'<line x1="{sx(sx_split):.1f}" x2="{sx(sx_split):.1f}" y1="{T}" y2="{H - B}" stroke="#c2c2c2" '
+             f'stroke-width="1.5" stroke-dasharray="5 4"/>'
+             f'<line x1="{L}" x2="{W - R}" y1="{sy(sy_split):.1f}" y2="{sy(sy_split):.1f}" stroke="#c2c2c2" '
+             f'stroke-width="1.5" stroke-dasharray="5 4"/>')
+    s.append(f'<text x="{(L + W - R) / 2}" y="{H - 8}" text-anchor="middle" font-size="14" fill="{INK2}">'
+             f'Role → share of team offensive snaps played (dashed = median, {sx_split:.0%})</text>'
+             f'<text transform="translate(16,{(T + H - B) / 2}) rotate(-90)" text-anchor="middle" font-size="14" '
+             f'fill="{INK2}">Involvement → targets per snap (dashed = median, {sy_split:.3f})</text>')
+    corners = [
+        ("Every-down weapons", "on the field a lot, and targeted", W - R - 14, T + 24, "end"),
+        ("Breakout watch", "few snaps, but earns looks when out there", L + 14, T + 24, "start"),
+        ("On the field, not the ball", "lots of snaps, few targets (often blocking)", W - R - 14, H - B - 34, "end"),
+        ("Part-time, few looks", "backups and blocking specialists", L + 14, H - B - 34, "start"),
+    ]
+    for title, blurb, cx, cy, anchor in corners:
+        s.append(f'<text x="{cx}" y="{cy}" text-anchor="{anchor}" font-size="18" font-weight="700" '
+                 f'fill="{INK}">{title}</text><text x="{cx}" y="{cy + 19}" text-anchor="{anchor}" '
+                 f'font-size="13" fill="{INK2}">{blurb}</text>')
+    boxes = [(W - R - 330, T, W - R, T + 50), (L, T, L + 330, T + 50),
+             (W - R - 330, H - B - 54, W - R, H - B), (L, H - B - 54, L + 330, H - B)]
+    add_trend_line(s, boxes, g.share, g.tps, sx, sy, x0, x1)
+    first = draw_coins(s, boxes, [(sx(r.share), sy(r.tps), r.team) for r in g.itertuples()], logos)
+    labeled = place_labels(
+        s, boxes, [(sx(r.share), sy(r.tps), first + i, r.name)
+                   for i, r in sorted(enumerate(g.itertuples()), key=lambda t: -t[1].tgt)],
+        (L, T, W - R, H - B))
+    s.append("</svg>")
+
+    print(f"te_snaps_targets: labeled {labeled} of {len(g)} TEs")
+    print(g.sort_values("tps", ascending=False)[["name", "team", "gp", "share", "tps", "tgt"]].round(3).head(12).to_string(index=False))
+    body = (f"<h1>Tight ends: how much they play vs. how often they're targeted</h1>"
+            f'<p class="sub">Snap share = share of their team\'s offensive snaps played; targets per snap = '
+            f"how often they get the ball when on the field. Snaps include blocking snaps (free 2026 data "
+            f"has no routes-run counts), so a high snap share with few targets often means a blocker. "
+            f"Solid line = trend. Games through Week {last_week}; min. {TE_MIN_GAMES} games and "
+            f"{TE_MIN_SNAP_SHARE:.0%} snap share; players out for the season removed. Names shown most targets first, "
+            f"where space allows.</p>"
+            + "".join(s)
+            + f'<div class="foot"><span>Data: nflverse (snap counts via Pro Football Reference)</span>'
+              f'<span><b style="color:{INK}">{HANDLE}</b> · {SEASON} season</span></div>')
+    return page("TE snaps vs targets", body, W + 96)
+
+
 def screenshot(html_path: Path, png_path: Path) -> None:
     js = f"""
 const {{ chromium }} = require('playwright');
@@ -937,7 +1034,8 @@ def main() -> None:
     charts = {}
     # scoring-independent charts (opportunity counts, not fantasy points): one file each
     for name, doc in {"backfield_splits": backfield_splits(),
-                      "team_tiers": team_tiers()}.items():
+                      "team_tiers": team_tiers(),
+                      "te_snaps_targets": te_snaps_targets()}.items():
         h, p = OUT / f"{name}.html", OUT / f"{name}.png"
         h.write_text(doc, encoding="utf-8")
         screenshot(h, p)
