@@ -221,10 +221,38 @@ def whos_peaking(w: pd.DataFrame, scoring_label: str, through: str):
 
 # ---------------------------------------------------------------- chart 3
 QUAD_POSITIONS = ["RB", "WR", "TE"]          # QBs live on a different scale
-QUAD_COLORS = {"RB": "#257de0", "WR": "#f47230", "TE": "#00b894"}  # palette slots 1-3
 QUAD_MIN_GAMES = 6
 QUAD_MIN_XPPG = 10.0                          # expected PPR points per game floor
-QUAD_LABELS_PER_CORNER = 5
+LOGO_DIR = RAW / "team_logos"                 # cached, gitignored with the rest of data/raw
+LOGO_R = 12                                   # logo coin radius, px
+
+
+def team_logo_uris() -> dict[str, str]:
+    """Team code -> base64 data URI of nflverse's squared team logo.
+
+    Downloaded once into LOGO_DIR. Uses raw.githubusercontent.com directly:
+    the github.com/.../raw/... URLs nflreadpy lists redirect through a host
+    this environment's network blocks.
+    """
+    import base64
+
+    import nflreadpy as nfl
+    import requests
+
+    LOGO_DIR.mkdir(parents=True, exist_ok=True)
+    teams = nfl.load_teams().to_pandas()
+    uris = {}
+    for r in teams.itertuples():
+        path = LOGO_DIR / f"{r.team_abbr}.png"
+        if not path.exists():
+            url = r.team_logo_squared.replace(
+                "https://github.com/nflverse/nflverse-pbp/raw/master/",
+                "https://raw.githubusercontent.com/nflverse/nflverse-pbp/master/")
+            resp = requests.get(url, timeout=30)
+            resp.raise_for_status()
+            path.write_bytes(resp.content)
+        uris[r.team_abbr] = "data:image/png;base64," + base64.b64encode(path.read_bytes()).decode()
+    return uris
 
 
 def usage_quadrant(scoring: str, scoring_label: str):
@@ -236,6 +264,8 @@ def usage_quadrant(scoring: str, scoring_label: str):
         d["act"] -= 0.5 * d.receptions
         d["exp"] -= 0.5 * d.receptions_exp
     last_week = int(d.week.max())
+    # current team = team in the player's most recent game (handles mid-season trades)
+    d = d.sort_values("week")
     g = (d.groupby(["player_id", "position"])
           .agg(name=("full_name", "last"), team=("posteam", "last"), gp=("game_id", "nunique"),
                act=("act", "sum"), exp=("exp", "sum"))
@@ -245,16 +275,19 @@ def usage_quadrant(scoring: str, scoring_label: str):
     floor = QUAD_MIN_XPPG if scoring == "ppr" else QUAD_MIN_XPPG - 2.0
     g["xp"] = g.exp / g.gp
     g["poe"] = (g.act - g.exp) / g.gp
+    g["ppg"] = g.act / g.gp
     g = g[(g.gp >= QUAD_MIN_GAMES) & (g.xp >= floor)].reset_index(drop=True)
     split = float(g.xp.median())
+    logos = team_logo_uris()
 
-    W, H, L, R, T, B = 1400, 860, 70, 30, 20, 56
+    W, H, L, R, T, B = 1600, 1000, 70, 30, 20, 56
     x0, x1 = int(g.xp.min()) - 1, int(g.xp.max()) + 2
     y0, y1 = int(g.poe.min()) - 1, int(g.poe.max()) + 2
     sx = lambda v: L + (v - x0) / (x1 - x0) * (W - L - R)  # noqa: E731
     sy = lambda v: T + (y1 - v) / (y1 - y0) * (H - T - B)  # noqa: E731
 
-    s = [f'<svg width="{W}" height="{H}" font-family=\'{FONT}\'>']
+    s = [f'<svg width="{W}" height="{H}" font-family=\'{FONT}\'>',
+         f'<defs><clipPath id="coin"><circle cx="0" cy="0" r="{LOGO_R}"/></clipPath></defs>']
     for t in range(x0, x1 + 1, 2):
         s.append(f'<line x1="{sx(t)}" x2="{sx(t)}" y1="{T}" y2="{H - B}" stroke="{GRID}"/>'
                  f'<text x="{sx(t)}" y="{H - B + 22}" text-anchor="middle" font-size="13" fill="{INK2}">{t}</text>')
@@ -262,7 +295,6 @@ def usage_quadrant(scoring: str, scoring_label: str):
         lbl = f"+{t}" if t > 0 else ("−" + str(-t) if t < 0 else "0")
         s.append(f'<line x1="{L}" x2="{W - R}" y1="{sy(t)}" y2="{sy(t)}" stroke="{GRID}"/>'
                  f'<text x="{L - 10}" y="{sy(t) + 4}" text-anchor="end" font-size="13" fill="{INK2}">{lbl}</text>')
-    # quadrant dividers
     s.append(f'<line x1="{L}" x2="{W - R}" y1="{sy(0)}" y2="{sy(0)}" stroke="#c2c2c2" stroke-width="1.5"/>'
              f'<line x1="{sx(split)}" x2="{sx(split)}" y1="{T}" y2="{H - B}" stroke="#c2c2c2" '
              f'stroke-width="1.5" stroke-dasharray="5 4"/>')
@@ -286,60 +318,68 @@ def usage_quadrant(scoring: str, scoring_label: str):
         (L, T, L + 300, T + 50), (L, H - B - 54, L + 300, H - B),
     ]
 
-    # points: larger first isn't needed; draw all, then labels on top
+    # team coins: logo clipped to a circle, with a hairline ring so light logos still read
+    pad = LOGO_R + 1
     for r in g.itertuples():
-        s.append(f'<circle cx="{sx(r.xp):.1f}" cy="{sy(r.poe):.1f}" r="6.5" fill="{QUAD_COLORS[r.position]}" '
-                 f'stroke="{SURFACE}" stroke-width="2"/>')
+        px, py = sx(r.xp), sy(r.poe)
+        s.append(f'<g transform="translate({px:.1f},{py:.1f})">'
+                 f'<image href="{logos[r.team]}" x="{-LOGO_R}" y="{-LOGO_R}" width="{2 * LOGO_R}" '
+                 f'height="{2 * LOGO_R}" clip-path="url(#coin)"/>'
+                 f'<circle r="{LOGO_R}" fill="none" stroke="rgba(11,11,11,0.18)" stroke-width="1"/></g>')
+        boxes.append((px - pad, py - pad, px + pad, py + pad))
 
-    # pick the most extreme players in each corner to label
-    # Production gap is the story, so it carries more weight than usage distance.
-    g["score"] = (g.poe.abs() / g.poe.abs().max() + 0.5 * (g.xp - split).abs() / (g.xp - split).abs().max())
-    g["corner"] = (g.xp >= split).astype(int) * 2 + (g.poe >= 0).astype(int)
-    per_corner = {0: 3, 1: QUAD_LABELS_PER_CORNER, 2: QUAD_LABELS_PER_CORNER, 3: QUAD_LABELS_PER_CORNER}
-    ranked = g.sort_values("score", ascending=False)
-    to_label = pd.concat([ranked[ranked.corner == c].head(n) for c, n in per_corner.items()])
-    # the biggest roles are names people look for, so always label the top 3 by usage
-    to_label = pd.concat([to_label, g.nlargest(3, "xp")]).drop_duplicates("player_id")
-    # every dot is an obstacle too, so labels never sit on top of a point
-    boxes += [(sx(r.xp) - 8, sy(r.poe) - 8, sx(r.xp) + 8, sy(r.poe) + 8) for r in g.itertuples()]
+    def free(b):
+        return (b[0] > L and b[2] < W - R and b[1] > T and b[3] < H - B
+                and all(b[2] < o[0] or b[0] > o[2] or b[3] < o[1] or b[1] > o[3] for o in boxes))
 
-    def overlaps(b):
-        return any(not (b[2] < o[0] or b[0] > o[2] or b[3] < o[1] or b[1] > o[3]) for o in boxes)
-
-    for r in to_label.sort_values("score", ascending=False).itertuples():
+    # Label greedily from the highest actual points per game down: each name takes
+    # the first free spot around its coin, and is skipped if none is free.
+    labeled = 0
+    for r in g.sort_values("ppg", ascending=False).itertuples():
         px, py = sx(r.xp), sy(r.poe)
         text = html.escape(r.name)
-        tw = 7.4 * len(r.name)
-        options = [(px + 11, py + 5, "start", (px + 10, py - 9, px + 12 + tw, py + 8)),
-                   (px - 11, py + 5, "end", (px - 12 - tw, py - 9, px - 10, py + 8)),
-                   (px, py - 13, "middle", (px - tw / 2, py - 26, px + tw / 2, py - 9)),
-                   (px, py + 23, "middle", (px - tw / 2, py + 10, px + tw / 2, py + 27)),
-                   (px + 9, py - 11, "start", (px + 8, py - 25, px + 10 + tw, py - 8)),
-                   (px - 9, py - 11, "end", (px - 10 - tw, py - 25, px - 8, py - 8)),
-                   (px + 9, py + 21, "start", (px + 8, py + 8, px + 10 + tw, py + 25)),
-                   (px - 9, py + 21, "end", (px - 10 - tw, py + 8, px - 8, py + 25))]
-        for tx, ty, anchor, box in options:
-            if not overlaps(box) and box[0] > L and box[2] < W - R:
-                boxes.append(box)
-                s.append(f'<text x="{tx:.1f}" y="{ty:.1f}" text-anchor="{anchor}" font-size="13" '
-                         f'font-weight="600" fill="{INK}" stroke="{SURFACE}" stroke-width="3" '
-                         f'paint-order="stroke">{text}</text>')
+        tw = 7.0 * len(r.name)
+        placed = False
+        # First ring: right next to the coin. Second ring: farther out, joined to the
+        # coin by a thin leader line - only used when the first ring is full.
+        for o, lead in ((LOGO_R + 3, False), (LOGO_R + 22, True), (LOGO_R + 42, True)):
+            options = [(px + o, py + 4, "start", (px + o - 1, py - 9, px + o + tw, py + 7), (px + o - 2, py)),
+                       (px - o, py + 4, "end", (px - o - tw, py - 9, px - o + 1, py + 7), (px - o + 2, py)),
+                       (px, py - o - 3, "middle", (px - tw / 2, py - o - 15, px + tw / 2, py - o), (px, py - o)),
+                       (px, py + o + 12, "middle", (px - tw / 2, py + o, px + tw / 2, py + o + 15), (px, py + o)),
+                       (px + o - 4, py - o + 2, "start", (px + o - 5, py - o - 10, px + o - 4 + tw, py - o + 5), (px + o - 5, py - o)),
+                       (px - o + 4, py - o + 2, "end", (px - o + 4 - tw, py - o - 10, px - o + 5, py - o + 5), (px - o + 5, py - o)),
+                       (px + o - 4, py + o + 8, "start", (px + o - 5, py + o - 4, px + o - 4 + tw, py + o + 11), (px + o - 5, py + o)),
+                       (px - o + 4, py + o + 8, "end", (px - o + 4 - tw, py + o - 4, px - o + 5, py + o + 11), (px - o + 5, py + o))]
+            for tx, ty, anchor, box, end in options:
+                if free(box):
+                    boxes.append(box)
+                    if lead:
+                        # leader runs from the coin's edge toward the label
+                        dx, dy = end[0] - px, end[1] - py
+                        n = (dx * dx + dy * dy) ** 0.5 or 1
+                        s.append(f'<line x1="{px + dx / n * (LOGO_R + 1):.1f}" y1="{py + dy / n * (LOGO_R + 1):.1f}" '
+                                 f'x2="{end[0]:.1f}" y2="{end[1]:.1f}" stroke="#9c9c9c" stroke-width="1"/>')
+                    s.append(f'<text x="{tx:.1f}" y="{ty:.1f}" text-anchor="{anchor}" font-size="12.5" '
+                             f'font-weight="600" fill="{INK}" stroke="{SURFACE}" stroke-width="3" '
+                             f'paint-order="stroke">{text}</text>')
+                    labeled += 1
+                    placed = True
+                    break
+            if placed:
                 break
     s.append("</svg>")
 
-    legend = "".join(
-        f'<span style="display:inline-flex;align-items:center;gap:6px;margin-right:18px;">'
-        f'<span style="width:12px;height:12px;border-radius:50%;background:{c}"></span>{p}</span>'
-        for p, c in QUAD_COLORS.items())
     body = (f"<h1>Usage vs. production: who's due, who's lucky</h1>"
             f'<p class="sub">Expected points measure a player\'s role: what their targets and carries '
             f"score on average, given depth and field position. Above the line = scoring more "
-            f"than that role usually produces; below = less. {scoring_label}, games through Week "
-            f"{last_week}; min. {QUAD_MIN_GAMES} games.</p>"
-            f'<div style="font-size:14px;color:{INK2};margin-bottom:10px;">{legend}</div>'
+            f"than that role usually produces; below = less. RB/WR/TE, {scoring_label}, games through "
+            f"Week {last_week}; min. {QUAD_MIN_GAMES} games. Names shown highest points per game first, "
+            f"where space allows.</p>"
             + "".join(s)
             + f'<div class="foot"><span>Data: nflverse (ffopportunity expected points)</span>'
               f'<span><b style="color:{INK}">{HANDLE}</b> · {SEASON} season</span></div>')
+    print(f"usage_quadrant: labeled {labeled} of {len(g)} players")
     return page("Usage vs production", body, W + 96), g
 
 
