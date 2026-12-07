@@ -21,6 +21,9 @@ Charts:
                          above/below expected (cashing in or not), from
                          nflverse's ffopportunity model.
 
+  4. backfield_splits  - 12 most split backfields: weekly share of RB carries +
+                         targets per back (scoring-independent, one file).
+
 Standing preference: every scatter-style chart gets a least-squares trend line
 (add_trend_line). Charts with no x/y relationship to fit (the heatmap, the
 dumbbell) don't.
@@ -449,6 +452,111 @@ def usage_quadrant(scoring: str, scoring_label: str):
     return page("Usage vs production", body, W + 96), g
 
 
+# ---------------------------------------------------------------- chart 4
+BF_TEAMS = 12                 # most-split backfields shown
+BF_COLORS = ["#257de0", "#f47230", "#00b894"]   # palette slots 1-3: team's top 3 backs
+BF_OTHER = "#c2c2c2"
+BF_RECENT = 4                 # "last N weeks" share in each legend
+
+
+def backfield_splits():
+    w = pd.read_parquet(INSEASON / f"weekly_stats_{SEASON}.parquet")
+    w = w[(w.position == "RB") & (w.season_type == "REG")].copy()
+    w["opp"] = w.carries.fillna(0) + w.targets.fillna(0)   # opportunities = carries + targets
+    w = w[w.opp > 0]
+    last_week = int(w.week.max())
+    # team = the team the back played for that week, so traded players split correctly
+    season = w.groupby(["team", "player_id", "player_display_name"]).opp.sum().reset_index()
+    season["sh"] = season.opp / season.groupby("team").opp.transform("sum")
+    lead = season.groupby("team").sh.max().sort_values()
+    teams = list(lead.index[:BF_TEAMS])
+    recent = w[w.week > last_week - BF_RECENT]
+    rec = recent.groupby(["team", "player_id"]).opp.sum()
+    rec_tot = recent.groupby("team").opp.sum()
+
+    sched = pd.read_parquet(RAW / "schedules.parquet")
+    sched = sched[(sched.season == SEASON) & (sched.game_type == "REG") & (sched.week <= last_week)]
+    played = {(t, wk) for r in sched.itertuples() if pd.notna(r.result)
+              for t, wk in ((r.home_team, r.week), (r.away_team, r.week))}
+    has_game = {(t, wk) for r in sched.itertuples()
+                for t, wk in ((r.home_team, r.week), (r.away_team, r.week))}
+    logos = team_logo_uris()
+
+    PW, PH, cols = 372, 250, 4
+    bx0, bx1, by0, by1 = 34, PW - 8, 92, PH - 26     # bar area inside a panel
+    weeks = list(range(1, last_week + 1))
+    slot = (bx1 - bx0) / len(weeks)
+    bw = slot - 4
+    panels = []
+    for team in teams:
+        backs = season[season.team == team].sort_values("opp", ascending=False)
+        top = list(backs.player_id[:3])
+        color = {pid: BF_COLORS[i] for i, pid in enumerate(top)}
+        s = [f'<svg width="{PW}" height="{PH}" font-family=\'{FONT}\'>',
+             f'<defs><clipPath id="c{team}"><circle cx="12" cy="14" r="12"/></clipPath></defs>',
+             f'<image href="{logos[team]}" x="0" y="2" width="24" height="24" clip-path="url(#c{team})"/>',
+             f'<circle cx="12" cy="14" r="12" fill="none" stroke="rgba(11,11,11,0.18)"/>',
+             f'<text x="32" y="20" font-size="17" font-weight="700" fill="{INK}">{team}</text>',
+             f'<text x="{PW - 8}" y="20" text-anchor="end" font-size="12" fill="{INK2}">'
+             f'lead back {lead[team]:.0%} of season</text>']
+        # legend: name, season share, last-N share
+        for i, pid in enumerate(top):
+            r = backs[backs.player_id == pid].iloc[0]
+            last = rec.get((team, pid), 0) / rec_tot.get(team, 1) if team in rec_tot else 0
+            y = 42 + i * 16
+            s.append(f'<rect x="0" y="{y - 9}" width="10" height="10" rx="2" fill="{BF_COLORS[i]}"/>'
+                     f'<text x="16" y="{y}" font-size="12.5" font-weight="600" fill="{INK}">'
+                     f'{html.escape(r.player_display_name)}</text>'
+                     f'<text x="{PW - 8}" y="{y}" text-anchor="end" font-size="12" fill="{INK2}">'
+                     f'{r.sh:.0%} season · <tspan font-weight="700" fill="{INK}">{last:.0%}</tspan> '
+                     f'last {BF_RECENT}</text>')
+        # axis: 0 / 50 / 100%
+        for v in (0, 0.5, 1):
+            y = by1 - v * (by1 - by0)
+            s.append(f'<line x1="{bx0}" x2="{bx1}" y1="{y:.1f}" y2="{y:.1f}" stroke="{GRID}"/>'
+                     f'<text x="{bx0 - 5}" y="{y + 4:.1f}" text-anchor="end" font-size="10" '
+                     f'fill="{INK2}">{v:.0%}</text>')
+        tw = w[w.team == team]
+        for wi, wk in enumerate(weeks):
+            x = bx0 + wi * slot + 2
+            s.append(f'<text x="{x + bw / 2:.1f}" y="{PH - 10}" text-anchor="middle" font-size="10" '
+                     f'fill="{INK2}">{wk}</text>')
+            wkd = tw[tw.week == wk]
+            if wkd.empty:
+                note = "BYE" if (team, wk) not in has_game else ("TBD" if (team, wk) not in played else "")
+                if note:
+                    s.append(f'<text x="{x + bw / 2:.1f}" y="{(by0 + by1) / 2:.1f}" text-anchor="middle" '
+                             f'font-size="9" fill="{INK2}" transform="rotate(-90 {x + bw / 2:.1f} '
+                             f'{(by0 + by1) / 2:.1f})">{note}</text>')
+                continue
+            tot = wkd.opp.sum()
+            parts = [(color[p], wkd[wkd.player_id == p].opp.sum()) for p in top]
+            parts.append((BF_OTHER, wkd[~wkd.player_id.isin(top)].opp.sum()))
+            y = by1
+            for c, v in parts:   # stack from the baseline up, 2px surface gap between segments
+                if v <= 0:
+                    continue
+                h = v / tot * (by1 - by0)
+                s.append(f'<rect x="{x:.1f}" y="{y - h + 1:.1f}" width="{bw:.1f}" height="{max(h - 2, 0.5):.1f}" '
+                         f'rx="2" fill="{c}"/>')
+                y -= h
+        s.append("</svg>")
+        panels.append("".join(s))
+
+    grid = (f'<div style="display:grid;grid-template-columns:repeat({cols},{PW}px);'
+            f'column-gap:36px;row-gap:28px;">'
+            + "".join(f"<div>{p}</div>" for p in panels) + "</div>")
+    body = (f"<h1>Backfield committees: who's getting the work</h1>"
+            f'<p class="sub">Each bar is one week: the share of the team\'s running back opportunities '
+            f"(carries + targets) each back got. The {BF_TEAMS} most split backfields, ranked by how "
+            f"little their lead back gets. Bold % = share over the last {BF_RECENT} weeks. "
+            f'<span style="color:{BF_OTHER}">■</span> Other backs. Games through Week {last_week}.</p>'
+            + grid
+            + f'<div class="foot"><span>Data: nflverse</span>'
+              f'<span><b style="color:{INK}">{HANDLE}</b> · {SEASON} season</span></div>')
+    return page("Backfield committees", body, cols * PW + (cols - 1) * 36 + 96)
+
+
 def screenshot(html_path: Path, png_path: Path) -> None:
     js = f"""
 const {{ chromium }} = require('playwright');
@@ -480,6 +588,20 @@ def main() -> None:
     peaking_html, risers, fallers = whos_peaking(w, label, through)
     charts["whos_peaking"] = peaking_html
     charts["usage_quadrant"], _ = usage_quadrant(args.scoring, label)
+
+    for name, doc in charts.items():
+        h = OUT / f"{name}_{args.scoring}.html"
+        p = OUT / f"{name}_{args.scoring}.png"
+        h.write_text(doc, encoding="utf-8")
+        screenshot(h, p)
+        print(f"wrote {p}")
+    charts = {}
+    # scoring-independent charts (opportunity counts, not fantasy points): one file each
+    for name, doc in {"backfield_splits": backfield_splits()}.items():
+        h, p = OUT / f"{name}.html", OUT / f"{name}.png"
+        h.write_text(doc, encoding="utf-8")
+        screenshot(h, p)
+        print(f"wrote {p}")
 
     for name, doc in charts.items():
         h = OUT / f"{name}_{args.scoring}.html"
