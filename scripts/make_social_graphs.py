@@ -27,6 +27,8 @@ Charts:
                          over the range past rookies at that pick scored.
   6. boom_bust         - every game for the top 15 per position, colored by that
                          week's positional finish (top-12 boom / bust).
+  7. team_tiers        - offensive vs. defensive EPA per play, every team
+                         (scoring-independent, one file).
 
 Standing preference: every scatter-style chart gets a least-squares trend line
 (add_trend_line). Charts with no x/y relationship to fit (the heatmap, the
@@ -242,7 +244,8 @@ def add_trend_line(svg, boxes, xs, ys, sx, sy, x0, x1, label_end="right"):
 
     slope, intercept = np.polyfit(xs, ys, 1)
     r = float(np.corrcoef(xs, ys)[0, 1])
-    xa, xb = x0 + 0.2, x1 - 0.2
+    m = 0.02 * (x1 - x0)  # trim each end by 2% of the axis, whatever its units
+    xa, xb = x0 + m, x1 - m
     ya, yb = intercept + slope * xa, intercept + slope * xb
     svg.append(f'<line x1="{sx(xa):.1f}" y1="{sy(ya):.1f}" x2="{sx(xb):.1f}" y2="{sy(yb):.1f}" '
                f'stroke="{TREND_COLOR}" stroke-width="2" stroke-opacity="0.8"/>')  # solid: the median line is the dashed one
@@ -253,7 +256,9 @@ def add_trend_line(svg, boxes, xs, ys, sx, sy, x0, x1, label_end="right"):
         lx, ly, anchor = sx(xb) - 4, sy(yb) - 10, "end"
         box = (lx - tw, ly - 13, lx, ly + 4)
     else:
-        lx, ly, anchor = sx(xa) + 4, sy(ya) - 10, "start"
+        # the line climbs (or drops) under the label's width: lift the label by that much
+        rise = (sy(yb) - sy(ya)) / (sx(xb) - sx(xa)) * (tw + 4)
+        lx, ly, anchor = sx(xa) + 4, sy(ya) - 10 + min(0.0, rise), "start"
         box = (lx, ly - 13, lx + tw, ly + 4)
     svg.append(f'<text x="{lx:.1f}" y="{ly:.1f}" text-anchor="{anchor}" font-size="13" font-weight="600" '
                f'fill="{TREND_COLOR}" stroke="{SURFACE}" stroke-width="3" paint-order="stroke">{text}</text>')
@@ -369,17 +374,18 @@ def place_labels(svg, boxes, items, area) -> int:
     return labeled
 
 
-def draw_coins(svg, boxes, points, logos):
+def draw_coins(svg, boxes, points, logos, r=LOGO_R, clip="coin"):
     """Team-logo coins (logo clipped to a circle, hairline ring so light logos
-    still read). `points` is (x, y, team). Each coin's box is appended to
-    `boxes`; returns the index of the first one."""
+    still read). `points` is (x, y, team). The svg needs a clipPath `clip` of
+    radius `r`. Each coin's box is appended to `boxes`; returns the index of
+    the first one."""
     first = len(boxes)
-    pad = LOGO_R + 1
+    pad = r + 1
     for px, py, team in points:
         svg.append(f'<g transform="translate({px:.1f},{py:.1f})">'
-                   f'<image href="{logos[team]}" x="{-LOGO_R}" y="{-LOGO_R}" width="{2 * LOGO_R}" '
-                   f'height="{2 * LOGO_R}" clip-path="url(#coin)"/>'
-                   f'<circle r="{LOGO_R}" fill="none" stroke="rgba(11,11,11,0.18)" stroke-width="1"/></g>')
+                   f'<image href="{logos[team]}" x="{-r}" y="{-r}" width="{2 * r}" '
+                   f'height="{2 * r}" clip-path="url(#{clip})"/>'
+                   f'<circle r="{r}" fill="none" stroke="rgba(11,11,11,0.18)" stroke-width="1"/></g>')
         boxes.append((px - pad, py - pad, px + pad, py + pad))
     return first
 
@@ -796,6 +802,98 @@ def boom_bust(w: pd.DataFrame, scoring_label: str, through: str):
         summary, columns=["pos", "name", "gp", "ppg", "boom", "bust"])
 
 
+# ---------------------------------------------------------------- chart 7
+TIER_LOGO_R = 24
+
+
+def load_pbp() -> pd.DataFrame:
+    """2026 regular-season plays that count for efficiency: dropbacks (passes,
+    sacks, scrambles) and designed runs, the standard nflfastR definition.
+    Kneels/spikes and two-point tries are left out."""
+    d = pd.read_parquet(INSEASON / f"pbp_charts_{SEASON}.parquet")
+    d = d[(d.season_type == "REG") & ((d["pass"] == 1) | (d.rush == 1))
+          & d.epa.notna() & d.posteam.notna() & (d.two_point_attempt != 1)
+          & (d.qb_kneel != 1) & (d.qb_spike != 1)]
+    return d
+
+
+def team_tiers():
+    """Offensive EPA/play vs. defensive EPA/play allowed, every team."""
+    d = load_pbp()
+    last_week = int(d.week.max())
+    off = d.groupby("posteam").epa.mean().rename("off")
+    dfn = d.groupby("defteam").epa.mean().rename("def")
+    t = pd.concat([off, dfn], axis=1).reset_index(names="team")
+    logos = team_logo_uris()
+
+    W, H, L, R, T, B = 1400, 1100, 80, 30, 20, 60
+    pad = 0.03
+    x0, x1 = t.off.min() - pad, t.off.max() + pad
+    ylo, yhi = t["def"].min() - pad, t["def"].max() + pad
+    sx = lambda v: L + (v - x0) / (x1 - x0) * (W - L - R)  # noqa: E731
+    sy = lambda v: T + (v - ylo) / (yhi - ylo) * (H - T - B)  # noqa: E731  (flipped: fewer allowed = higher)
+
+    s = [f'<svg width="{W}" height="{H}" font-family=\'{FONT}\'>',
+         f'<defs><clipPath id="coinbig"><circle cx="0" cy="0" r="{TIER_LOGO_R}"/></clipPath>'
+         f'<clipPath id="plot"><rect x="{L}" y="{T}" width="{W - L - R}" height="{H - T - B}"/></clipPath></defs>']
+    step = 0.05
+    for k in range(int(x0 / step) - 1, int(x1 / step) + 2):
+        v = k * step
+        if x0 <= v <= x1:
+            s.append(f'<line x1="{sx(v):.1f}" x2="{sx(v):.1f}" y1="{T}" y2="{H - B}" stroke="{GRID}"/>'
+                     f'<text x="{sx(v):.1f}" y="{H - B + 22}" text-anchor="middle" font-size="13" fill="{INK2}">{v:+.2f}</text>')
+    for k in range(int(ylo / step) - 1, int(yhi / step) + 2):
+        v = k * step
+        if ylo <= v <= yhi:
+            s.append(f'<line x1="{L}" x2="{W - R}" y1="{sy(v):.1f}" y2="{sy(v):.1f}" stroke="{GRID}"/>'
+                     f'<text x="{L - 10}" y="{sy(v) + 4:.1f}" text-anchor="end" font-size="13" fill="{INK2}">{v:+.2f}</text>')
+
+    # Tier lines: equal net EPA (offense minus defense allowed), every 0.1.
+    s.append('<g clip-path="url(#plot)">')
+    for net in [x / 10 for x in range(-4, 5)]:
+        # off - def = net  ->  def = off - net
+        s.append(f'<line x1="{sx(x0):.1f}" y1="{sy(x0 - net):.1f}" x2="{sx(x1):.1f}" y2="{sy(x1 - net):.1f}" '
+                 f'stroke="#c2c2c2" stroke-width="1" stroke-dasharray="2 5"/>')
+    s.append("</g>")
+    # league averages
+    mo, md = d.epa.mean(), d.epa.mean()
+    s.append(f'<line x1="{sx(mo):.1f}" x2="{sx(mo):.1f}" y1="{T}" y2="{H - B}" stroke="#9c9c9c" stroke-width="1.5" stroke-dasharray="6 4"/>'
+             f'<line x1="{L}" x2="{W - R}" y1="{sy(md):.1f}" y2="{sy(md):.1f}" stroke="#9c9c9c" stroke-width="1.5" stroke-dasharray="6 4"/>')
+
+    corners = [("Good offense, good defense", W - R - 14, T + 26, "end"),
+               ("Bad offense, good defense", L + 14, T + 26, "start"),
+               ("Good offense, bad defense", W - R - 14, H - B - 16, "end"),
+               ("Bad offense, bad defense", L + 14, H - B - 16, "start")]
+    for text, cx, cy, anchor in corners:
+        s.append(f'<text x="{cx}" y="{cy}" text-anchor="{anchor}" font-size="17" font-weight="700" fill="{INK}" '
+                 f'stroke="{SURFACE}" stroke-width="4" paint-order="stroke">{text}</text>')
+    s.append(f'<text x="{(L + W - R) / 2}" y="{H - 12}" text-anchor="middle" font-size="14" fill="{INK2}">'
+             f'Offense → EPA per play (better to the right)</text>'
+             f'<text transform="translate(18,{(T + H - B) / 2}) rotate(-90)" text-anchor="middle" font-size="14" '
+             f'fill="{INK2}">Defense → EPA per play allowed (better toward the top)</text>')
+
+    boxes = []
+    # Fit on defense QUALITY (EPA allowed, sign flipped) so the label's r matches
+    # the direction the line visibly slopes on this flipped axis.
+    add_trend_line(s, boxes, t.off, -t["def"], sx, lambda v: sy(-v), x0, x1, label_end="left")
+    draw_coins(s, boxes, [(sx(r.off), sy(r["def"]), r.team) for _, r in t.iterrows()],
+               logos, r=TIER_LOGO_R, clip="coinbig")
+    s.append("</svg>")
+
+    t["net"] = t.off - t["def"]
+    print("team_tiers (best net first):")
+    print(t.sort_values("net", ascending=False).round(3).to_string(index=False))
+    body = (f"<h1>NFL team tiers: offense vs. defense</h1>"
+            f'<p class="sub">Expected points added (EPA) per play: how much each play moved a team\'s '
+            f"expected score, on passes, sacks, scrambles and runs. Dashed lines = league average; dotted "
+            f"diagonals = equal net EPA (teams on the same diagonal are equally good overall, upper right "
+            f"is best). Solid line = trend. Regular season through Week {last_week}.</p>"
+            + "".join(s)
+            + f'<div class="foot"><span>Data: nflverse (nflfastR play-by-play)</span>'
+              f'<span><b style="color:{INK}">{HANDLE}</b> · {SEASON} season</span></div>')
+    return page("Team tiers", body, W + 96)
+
+
 def screenshot(html_path: Path, png_path: Path) -> None:
     js = f"""
 const {{ chromium }} = require('playwright');
@@ -838,7 +936,8 @@ def main() -> None:
         print(f"wrote {p}")
     charts = {}
     # scoring-independent charts (opportunity counts, not fantasy points): one file each
-    for name, doc in {"backfield_splits": backfield_splits()}.items():
+    for name, doc in {"backfield_splits": backfield_splits(),
+                      "team_tiers": team_tiers()}.items():
         h, p = OUT / f"{name}.html", OUT / f"{name}.png"
         h.write_text(doc, encoding="utf-8")
         screenshot(h, p)

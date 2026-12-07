@@ -119,6 +119,34 @@ def load_pbp_dropbacks(seasons: list[int]) -> pd.DataFrame:
     return pbp.to_pandas()
 
 
+# Play-level columns for the social charts (scripts/make_social_graphs.py):
+# efficiency (EPA, success, CPOE), expected pass rate (xpass / pass_oe), game
+# situation (win probability, score, down/distance), clock (for pace) and
+# field position (for red-zone / goal-line shares).
+PBP_CHART_COLUMNS = [
+    "game_id", "play_id", "season", "week", "season_type", "posteam", "defteam",
+    "play_type", "pass", "rush", "qb_dropback", "qb_scramble", "qb_kneel", "qb_spike",
+    "pass_attempt", "rush_attempt", "complete_pass", "sack",
+    "epa", "success", "cpoe", "xpass", "pass_oe", "air_yards",
+    "wp", "score_differential", "down", "ydstogo", "yardline_100", "qtr",
+    "game_seconds_remaining", "half_seconds_remaining", "drive",
+    "passer_player_id", "passer_player_name", "rusher_player_id", "rusher_player_name",
+    "receiver_player_id", "receiver_player_name", "touchdown", "two_point_attempt",
+]
+
+
+def load_pbp_charts(seasons: list[int]) -> pd.DataFrame:
+    """Play-by-play for the social charts: every play, PBP_CHART_COLUMNS only
+    (the full nflverse file has 370+ columns). Team codes normalized like the
+    other loaders."""
+    import nflreadpy as nfl
+
+    df = nfl.load_pbp(seasons).select(PBP_CHART_COLUMNS).to_pandas()
+    for col in ["posteam", "defteam"]:
+        df[col] = df[col].replace(TEAM_CODE_FIXES)
+    return df
+
+
 def load_team_play_volume(seasons: list[int]) -> pd.DataFrame:
     """Pull team-level offensive play volume per game: total offensive plays
     (pass attempts + sacks + scrambles + rush attempts, i.e. every play that
