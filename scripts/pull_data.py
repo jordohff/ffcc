@@ -100,6 +100,50 @@ def _pull_sleeper_players(force: bool) -> None:
     print(f"  refreshed fallback snapshot -> {SLEEPER_FALLBACK_PATH}")
 
 
+# The in-progress season's own in-season stats live in a SEPARATE folder,
+# never appended to the historical files above. Every model in this project
+# (draft rankings, weekly projections, and the Tuesday routine that runs
+# them) reads data/raw/*.parquet and is built to train on COMPLETED seasons
+# only - mixing a half-played season into those tables would leak partial
+# 2026 data into training/aggregation (e.g. a 13-game "2026 season" treated
+# like a full one). Keeping it in its own folder makes that structurally
+# impossible rather than relying on every consumer to filter it out.
+INSEASON_DIR = RAW_DIR / "inseason"
+
+
+def _pull_in_season(season: int, force: bool) -> None:
+    """Pull the current season's in-season stats into INSEASON_DIR.
+
+    Each source is pulled independently and a failure is reported, not
+    raised - some nflverse tables (participation especially) lag or don't
+    exist yet for an in-progress season, and one missing table shouldn't
+    block the rest.
+    """
+    INSEASON_DIR.mkdir(parents=True, exist_ok=True)
+    sources = [
+        ("weekly_stats", "weekly player stats", lambda: load_weekly_stats([season])),
+        ("injuries", "injury reports", lambda: load_injury_reports([season])),
+        ("snap_share", "weekly snap share", lambda: load_snap_share([season])),
+        ("pbp_dropbacks", "play-by-play dropback plays", lambda: load_pbp_dropbacks([season])),
+        ("participation", "play participation", lambda: load_participation([season])),
+        ("nextgen_receiving", "Next Gen Stats receiving", lambda: load_nextgen_receiving([season])),
+        ("team_play_volume", "team offensive play volume", lambda: load_team_play_volume([season])),
+    ]
+    for name, label, fetch in sources:
+        path = INSEASON_DIR / f"{name}_{season}.parquet"
+        if not force and path.exists():
+            print(f"  {path} already exists, skipping (use --force to re-fetch)")
+            continue
+        print(f"Pulling {season} in-season {label}...")
+        try:
+            df = fetch()
+        except Exception as exc:  # noqa: BLE001 - report and continue, see docstring
+            print(f"  FAILED ({exc!r}) - skipping {name}")
+            continue
+        df.to_parquet(path, index=False)
+        print(f"  saved {len(df):,} rows -> {path}")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -238,6 +282,10 @@ def main() -> None:
         lambda: load_team_play_volume(args.seasons),
         args.force,
     )
+
+    # In-season stats for the current season change every week, so a
+    # --refresh-live run re-pulls them too. Written to INSEASON_DIR only.
+    _pull_in_season(args.current_season, args.force or args.refresh_live)
     _pull_and_cache(
         "market_ecr_history.parquet",
         "historical FantasyPros redraft ECR (position rank) archive, 2019-present",
