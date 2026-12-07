@@ -31,6 +31,7 @@ Charts:
                          (scoring-independent, one file).
   8. te_snaps_targets  - TE snap share vs. targets per snap (stand-in for route
                          share vs. TPRR: no free 2026 routes data). One file.
+  9. qb_epa_cpoe       - QB EPA per play vs. completion % over expected. One file.
 
 Standing preference: every scatter-style chart gets a least-squares trend line
 (add_trend_line). Charts with no x/y relationship to fit (the heatmap, the
@@ -991,6 +992,85 @@ def te_snaps_targets():
     return page("TE snaps vs targets", body, W + 96)
 
 
+# ---------------------------------------------------------------- chart 9
+QB_MIN_DROPBACKS = 150
+
+
+def qb_epa_cpoe():
+    """QB EPA per play (dropbacks + their own runs) vs. completion % over expected."""
+    d = load_pbp()
+    last_week = int(d.week.max())
+    # Scrambles and sacks are dropbacks with no passer listed on some rows: credit the QB via rusher.
+    d["qb_id"] = d.passer_player_id.where(d.passer_player_id.notna(), d.rusher_player_id.where(d.qb_dropback == 1))
+    qbs = set(d.loc[d.qb_dropback == 1, "qb_id"].dropna())
+    # their own designed runs count too (sneaks, keepers)
+    runs = d[(d.rush == 1) & (d.qb_dropback != 1) & d.rusher_player_id.isin(qbs)].copy()
+    runs["qb_id"] = runs.rusher_player_id
+    plays = pd.concat([d[(d.qb_dropback == 1) & d.qb_id.notna()], runs])
+    g = (plays.sort_values("week").groupby("qb_id")
+          .agg(team=("posteam", "last"), plays=("epa", "size"), epa=("epa", "mean"),
+               dropbacks=("qb_dropback", "sum"), cpoe=("cpoe", "mean"))
+          .reset_index())
+    w = pd.read_parquet(INSEASON / f"weekly_stats_{SEASON}.parquet")
+    names = w.sort_values("week").groupby("player_id").player_display_name.last()
+    g["name"] = g.qb_id.map(names)
+    g = g[(g.dropbacks >= QB_MIN_DROPBACKS) & g.name.notna() & g.cpoe.notna()].reset_index(drop=True)
+    logos = team_logo_uris()
+
+    W, H, L, R, T, B = 1500, 1000, 80, 30, 20, 56
+    x0, x1 = int(g.cpoe.min()) - 1.5, int(g.cpoe.max()) + 1.5
+    y0, y1 = round(float(g.epa.min()) - 0.04, 2), round(float(g.epa.max()) + 0.05, 2)
+    sx = lambda v: L + (v - x0) / (x1 - x0) * (W - L - R)  # noqa: E731
+    sy = lambda v: T + (y1 - v) / (y1 - y0) * (H - T - B)  # noqa: E731
+
+    s = [f'<svg width="{W}" height="{H}" font-family=\'{FONT}\'>',
+         f'<defs><clipPath id="coin"><circle cx="0" cy="0" r="{LOGO_R}"/></clipPath></defs>']
+    for t in range(int(x0), int(x1) + 1):
+        if t % 2 == 0 and x0 <= t <= x1:
+            lbl = f"+{t}" if t > 0 else ("−" + str(-t) if t < 0 else "0")
+            s.append(f'<line x1="{sx(t):.1f}" x2="{sx(t):.1f}" y1="{T}" y2="{H - B}" stroke="{GRID}"/>'
+                     f'<text x="{sx(t):.1f}" y="{H - B + 22}" text-anchor="middle" font-size="13" fill="{INK2}">{lbl}%</text>')
+    for k in range(int(y0 * 20) - 1, int(y1 * 20) + 2):
+        v = k / 20
+        if y0 <= v <= y1:
+            s.append(f'<line x1="{L}" x2="{W - R}" y1="{sy(v):.1f}" y2="{sy(v):.1f}" stroke="{GRID}"/>'
+                     f'<text x="{L - 10}" y="{sy(v) + 4:.1f}" text-anchor="end" font-size="13" fill="{INK2}">{v:+.2f}</text>')
+    me, mc = (g.epa * g.plays).sum() / g.plays.sum(), (g.cpoe * g.dropbacks).sum() / g.dropbacks.sum()
+    s.append(f'<line x1="{sx(mc):.1f}" x2="{sx(mc):.1f}" y1="{T}" y2="{H - B}" stroke="#c2c2c2" stroke-width="1.5" stroke-dasharray="5 4"/>'
+             f'<line x1="{L}" x2="{W - R}" y1="{sy(me):.1f}" y2="{sy(me):.1f}" stroke="#c2c2c2" stroke-width="1.5" stroke-dasharray="5 4"/>')
+    s.append(f'<text x="{(L + W - R) / 2}" y="{H - 8}" text-anchor="middle" font-size="14" fill="{INK2}">'
+             f'Accuracy → completion % over expected (CPOE)</text>'
+             f'<text transform="translate(16,{(T + H - B) / 2}) rotate(-90)" text-anchor="middle" font-size="14" '
+             f'fill="{INK2}">Efficiency → EPA per play (dropbacks + QB runs)</text>')
+    corners = [("Accurate and efficient", W - R - 14, T + 24, "end"),
+               ("Efficient without accuracy", L + 14, T + 24, "start"),
+               ("Accurate, not producing", W - R - 14, H - B - 16, "end"),
+               ("Struggling", L + 14, H - B - 16, "start")]
+    for text, cx, cy, anchor in corners:
+        s.append(f'<text x="{cx}" y="{cy}" text-anchor="{anchor}" font-size="18" font-weight="700" fill="{INK}">{text}</text>')
+    boxes = [(W - R - 260, T, W - R, T + 32), (L, T, L + 280, T + 32),
+             (W - R - 260, H - B - 36, W - R, H - B), (L, H - B - 36, L + 160, H - B)]
+    add_trend_line(s, boxes, g.cpoe, g.epa, sx, sy, x0, x1)
+    first = draw_coins(s, boxes, [(sx(r.cpoe), sy(r.epa), r.team) for r in g.itertuples()], logos)
+    labeled = place_labels(
+        s, boxes, [(sx(r.cpoe), sy(r.epa), first + i, r.name)
+                   for i, r in sorted(enumerate(g.itertuples()), key=lambda t: -t[1].plays)],
+        (L, T, W - R, H - B))
+    s.append("</svg>")
+
+    print(f"qb_epa_cpoe: labeled {labeled} of {len(g)} QBs")
+    print(g.sort_values("epa", ascending=False)[["name", "team", "dropbacks", "epa", "cpoe"]].round(3).to_string(index=False))
+    body = (f"<h1>Quarterbacks: efficiency vs. accuracy</h1>"
+            f'<p class="sub">EPA per play = expected points added on every dropback (passes, sacks, scrambles) '
+            f"and the QB's own runs. CPOE = how much more often he completes passes than expected, given how "
+            f"hard the throws were. Dashed lines = league average among these QBs; solid line = trend. "
+            f"Regular season through Week {last_week}; min. {QB_MIN_DROPBACKS} dropbacks.</p>"
+            + "".join(s)
+            + f'<div class="foot"><span>Data: nflverse (nflfastR play-by-play)</span>'
+              f'<span><b style="color:{INK}">{HANDLE}</b> · {SEASON} season</span></div>')
+    return page("QB EPA vs CPOE", body, W + 96)
+
+
 def screenshot(html_path: Path, png_path: Path) -> None:
     js = f"""
 const {{ chromium }} = require('playwright');
@@ -1035,7 +1115,8 @@ def main() -> None:
     # scoring-independent charts (opportunity counts, not fantasy points): one file each
     for name, doc in {"backfield_splits": backfield_splits(),
                       "team_tiers": team_tiers(),
-                      "te_snaps_targets": te_snaps_targets()}.items():
+                      "te_snaps_targets": te_snaps_targets(),
+                      "qb_epa_cpoe": qb_epa_cpoe()}.items():
         h, p = OUT / f"{name}.html", OUT / f"{name}.png"
         h.write_text(doc, encoding="utf-8")
         screenshot(h, p)
