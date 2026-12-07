@@ -48,6 +48,8 @@ INK_ON = ["#ffffff", "#ffffff", "#191919", "#191919", "#191919", "#ffffff", "#ff
 BUCKET_LABELS = ["25%+ fewer", "15–25% fewer", "5–15% fewer", "within 5%",
                  "5–15% more", "15–25% more", "25%+ more"]
 
+HANDLE = "@Jordodata"  # X handle shown in each chart's footer
+
 FONT = 'system-ui, -apple-system, "Segoe UI", sans-serif'
 INK, INK2, GRID, SURFACE = "#191919", "#666666", "#e7e7e7", "#ffffff"
 
@@ -145,7 +147,7 @@ def playoff_matchups(w: pd.DataFrame, scoring_label: str, through: str) -> str:
             f'<div style="font-size:14px;color:{INK2};margin-bottom:16px;">'
             f"<div style='margin-bottom:6px'>Points allowed vs. league average:</div>{legend}</div>"
             + "".join(svg)
-            + f'<div class="foot"><span>Data: nflverse</span><span>{SEASON} season</span></div>')
+            + f'<div class="foot"><span>Data: nflverse</span><span><b style="color:{INK}">{HANDLE}</b> · {SEASON} season</span></div>')
     return page("Playoff matchups", body, width + 96)
 
 
@@ -210,7 +212,7 @@ def whos_peaking(w: pd.DataFrame, scoring_label: str, through: str):
             f'<div style="font-size:14px;color:{INK2};margin-bottom:18px;">{legend}</div>'
             f'<div style="display:flex;gap:40px;">'
             f'{panel(risers, "#257de0", "Heating up")}{panel(fallers, "#ec4647", "Cooling off")}</div>'
-            f'<div class="foot"><span>Data: nflverse</span><span>{SEASON} season</span></div>')
+            f'<div class="foot"><span>Data: nflverse</span><span><b style="color:{INK}">{HANDLE}</b> · {SEASON} season</span></div>')
     return page("Who's peaking", body, 2 * pw + 40 + 96), risers, fallers
 
 
