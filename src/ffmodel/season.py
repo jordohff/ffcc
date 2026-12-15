@@ -3792,6 +3792,21 @@ MANUAL_STATUS_OVERRIDES: dict[str, dict] = {
         "confirmed by HC Dan Quinn 10/20/26 (CBS News/WJLA/TSN), will have surgery. Manual override: "
         "real, confirmed absence for the remainder of the season.",
     },
+    # Puka Nacua (LA WR) - hurt his knee on the Rams' final offensive snap
+    # of a Week 9 (11/8/26) win over Washington, placed on IR, underwent
+    # MCL surgery (HC Sean McVay) - ESPN's Adam Schefter reported a 4-5
+    # month recovery timeline, pointing to 2027, not a 2026 return;
+    # multi-source (ESPN, TSN, ClutchPoints, 4for4, SI.com) agree he is out
+    # for the rest of the 2026 season, including any playoffs. Board
+    # already shows `status == "RES"`, but games_est was still a normal
+    # 14.2 with no awareness of the confirmed season-ending surgery.
+    # Verified 2026-12-15.
+    "00-0039075": {
+        "games_est": 0.0,
+        "note": "MCL surgery after a Week 9 (11/8/26) knee injury, placed on IR - 4-5 month recovery "
+        "(ESPN/Schefter), out for the rest of the 2026 season. Manual override: real, confirmed "
+        "absence for the remainder of the season.",
+    },
 }
 """Hand-maintained, dated overrides for real-world events that broke too
 recently for any of this project's periodic data pulls to reflect yet
