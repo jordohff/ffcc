@@ -53,6 +53,7 @@ fantasy-football-model/
     pull_data.py                # caches all raw data to data/raw/*.parquet
     build_projections.py        # weekly in-season backtest -> output/projections/
     build_draft_rankings.py     # pre-draft season-long rankings -> output/draft_rankings/
+    chart_style.py              # @Jordodata house style for shareable charts
   data/raw/                # cached raw pulls (gitignored, regenerate via scripts)
   data/processed/          # engineered feature tables (gitignored, regenerate via scripts)
   output/projections/      # weekly-model CSVs (gitignored, regenerate via scripts)
@@ -79,6 +80,17 @@ hand-edited or committed. Only code is committed.
   below for full detail, results, and known limitations.
 - Add complexity only when asked — this file should be updated if/when the modeling approach evolves
   (e.g. moving beyond linear/ridge regression, adding more feature sources).
+
+## Chart branding (applies to every shareable chart)
+
+- Brand every chart, graphic, or image made to share as **@Jordodata**, using the house style in
+  `scripts/chart_style.py` ("Twilight Fairway": deep pine background, cream slab headline, putting-green
+  contour lines, gold footer with a flagstick and the handle). Don't fall back to a plain default look.
+- Color roles: SUNSET orange = the player the chart is about, SKY blue = the comparison, GOLD = trend lines
+  and averages, CREAM = other labeled players, MUTED = everyone else.
+- Keep headlines short (about 45 characters) and state the finding. Credit the data source in the footer.
+- matplotlib is not a project dependency: run with `uv run --with matplotlib python <script>`.
+- Not yet applied to the published draft-board Artifact, which keeps its own theme unless the user asks.
 
 ## Preferences log
 
