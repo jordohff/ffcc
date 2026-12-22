@@ -246,8 +246,19 @@ def main() -> None:
                 continue
             mask = board["player_id"] == player_id
             if mask.any():
-                board.loc[mask, "current_injury_status"] = None
+                # Clear the roster status too, or a player on reserve would still be zeroed
+                board.loc[mask, ["current_injury_status", "status"]] = None
                 print(f"{scoring}: cleared stale weekly-out flag for {player_id} (week {wk}): {note}")
+
+        # On a Tuesday, "Out" is usually last week's tag. It still counts as zero (most such
+        # players miss again), so list the ones worth a news check.
+        last_out = board[
+            (board["current_injury_status"] == "Out") & (board["status"] != "RES")
+            & board["manual_override_note"].isna() & (board["ppg_pred"] >= 8)
+        ].sort_values("ppg_pred", ascending=False)
+        if len(last_out):
+            print(f"{scoring}: zeroed as 'Out' - if confirmed playing week {args.week}, add to MANUAL_WEEKLY_CLEAR_OUT: "
+                  + ", ".join(f"{r.player_display_name} ({r.team}, {r.player_id})" for r in last_out.itertuples()))
 
         enriched = build_enriched_weekly(weekly, routes, ngs, scoring=scoring)
         defense_strength = compute_defense_strength(enriched)

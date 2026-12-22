@@ -19,6 +19,7 @@ from sklearn.linear_model import LinearRegression, Ridge
 from sklearn.pipeline import Pipeline
 
 from ffmodel.features import add_fantasy_target, add_next_gen_features, add_route_features
+from ffmodel.paid_data import _normalize_name
 
 SEASON_STAT_COLUMNS = [
     "games_played",
@@ -959,7 +960,18 @@ def build_weekly_matchups(schedules: pd.DataFrame, season: int) -> pd.DataFrame:
 # missed game (see flag_injury_affected_weeks elsewhere in this file), and
 # real competitor sites don't zero a Questionable player's weekly number
 # either.
-WEEKLY_DEFINITE_OUT_STATUSES = {"Out", "IR", "PUP", "NFI", "Suspended", "Exempt", "Doubtful"}
+# "Out" stays in the set even though a Tuesday lock often sees LAST week's tag.
+# Tested 2026-12-22 on 2018-2025 regulars ruled Out who were not on reserve the
+# next week (n=1,289): only 35% played the next game. For those averaging 8+ ppg
+# (n=483), projecting 0 missed by 3.2 points on average vs. 10.6 for a normal
+# projection. Clear a confirmed return with MANUAL_WEEKLY_CLEAR_OUT instead.
+# "Sus" is how Sleeper spells suspended.
+WEEKLY_DEFINITE_OUT_STATUSES = {"Out", "IR", "PUP", "NFI", "Suspended", "Sus", "Exempt", "Doubtful"}
+
+# nflverse roster status for injured reserve, PUP and NFI. Checked alongside
+# Sleeper's tag because Sleeper has no usable ID for most players, and the
+# scheduled weekly refresh may only have an old Sleeper file.
+RESERVE_ROSTER_STATUS = "RES"
 
 
 def project_weekly_points(
@@ -982,7 +994,7 @@ def project_weekly_points(
     easier-than-average matchup (weaker defense); <1 means tougher. Bye
     weeks, and any week where the player carries a real, currently-known
     "will not play this game" status (see WEEKLY_DEFINITE_OUT_STATUSES) or
-    an active manual status override, get an explicit 0.
+    a manual status override of 0 games, get an explicit 0.
 
     Does NOT multiply by games_est/17 (a real, deliberate change from this
     function's original design - see the 2026-09-11 CLAUDE.md entry for the
@@ -1014,8 +1026,8 @@ def project_weekly_points(
     balanced (a team's bye and its specific 17 opponents are what they
     are), so drift between the weekly sum and the season total is expected.
 
-    Needs `current_injury_status` and `manual_override_note` on `board` (both
-    already-existing board columns) to apply the definite-out zeroing -
+    Needs `games_est`, `current_injury_status`, `status` and
+    `manual_override_note` on `board` (all already-existing board columns) to apply the definite-out zeroing -
     reflects whatever was live at LOCK time, which is exactly the
     per-week-specific signal this needs (this function is meant to be
     called once per week, right before that week's games - see
@@ -1032,6 +1044,8 @@ def project_weekly_points(
     board = board.dropna(subset=["player_id"]).copy()
     if "current_injury_status" not in board.columns:
         board["current_injury_status"] = None
+    if "status" not in board.columns:
+        board["status"] = None
     if "manual_override_note" not in board.columns:
         board["manual_override_note"] = None
 
@@ -1050,7 +1064,7 @@ def project_weekly_points(
 
     weeks = pd.DataFrame({"week": weekly_matchups["week"].unique()})
     schedule = board[
-        ["player_id", "team", "position", "ppg_pred", "current_injury_status", "manual_override_note"]
+        ["player_id", "team", "position", "ppg_pred", "games_est", "current_injury_status", "status", "manual_override_note"]
     ].merge(weeks, how="cross")
     schedule = schedule.merge(weekly_matchups, on=["team", "week"], how="left")
 
@@ -1061,7 +1075,10 @@ def project_weekly_points(
     schedule["is_bye"] = schedule["opponent"].isna()
     definite_out = (
         schedule["current_injury_status"].isin(WEEKLY_DEFINITE_OUT_STATUSES)
-        | schedule["manual_override_note"].notna()
+        | (schedule["status"] == RESERVE_ROSTER_STATUS)
+        # A note alone isn't enough: Josh Jacobs kept one after he was cleared to
+        # play (games_est 9), and was wrongly projected at 0 every week.
+        | (schedule["manual_override_note"].notna() & (schedule["games_est"] == 0))
     )
     schedule["weekly_points_pred"] = (schedule["ppg_pred"] * schedule["matchup_factor"]).where(
         ~(schedule["is_bye"] | definite_out), 0.0
@@ -2612,6 +2629,34 @@ def simulate_roster_outcomes(
 SLEEPER_TEAM_CODE_FIXES = {"LAR": "LA", "OAK": "LV"}
 
 
+def fill_missing_sleeper_ids(sleeper_players: pd.DataFrame, board: pd.DataFrame) -> pd.DataFrame:
+    """Give Sleeper players with no gsis_id the ID of the matching board player.
+
+    Sleeper leaves gsis_id blank for most rostered players (692 of 854 QB/RB/WR/TE
+    on 2026-12-22), so their injury status was silently dropped. A match needs the
+    same name, position AND team, and must be unique on both sides. A player who
+    just changed teams can therefore stay unmatched, which is safer than giving
+    him someone else's injury.
+    """
+    key = ["_name", "position", "_team"]
+    known_ids = set(sleeper_players["gsis_id"].dropna())
+    candidates = board.dropna(subset=["player_id", "team"])
+    candidates = candidates[~candidates["player_id"].isin(known_ids)]
+    candidates = candidates.assign(_name=candidates["player_display_name"].map(_normalize_name), _team=candidates["team"])
+    candidates = candidates.drop_duplicates(key, keep=False).set_index(key)["player_id"]
+
+    missing = sleeper_players[sleeper_players["gsis_id"].isna() & sleeper_players["team"].notna()]
+    missing = missing.assign(
+        _name=missing["full_name"].map(_normalize_name), _team=missing["team"].replace(SLEEPER_TEAM_CODE_FIXES)
+    ).drop_duplicates(key, keep=False)
+    found = pd.Series(
+        candidates.reindex(pd.MultiIndex.from_frame(missing[key])).to_numpy(), index=missing.index, dtype=object
+    ).dropna()
+    sleeper_players = sleeper_players.copy()
+    sleeper_players.loc[found.index, "gsis_id"] = found
+    return sleeper_players
+
+
 def apply_current_team_from_sleeper(board: pd.DataFrame, sleeper_players: pd.DataFrame) -> pd.DataFrame:
     """Override each player's team with Sleeper's, when available, and add
     current injury/depth-chart context from the same source.
@@ -2629,7 +2674,8 @@ def apply_current_team_from_sleeper(board: pd.DataFrame, sleeper_players: pd.Dat
     rather than silently overwritten.
     """
     sleeper = (
-        sleeper_players.dropna(subset=["gsis_id"])
+        fill_missing_sleeper_ids(sleeper_players, board)
+        .dropna(subset=["gsis_id"])
         .drop_duplicates(subset="gsis_id")
         # Sleeper's own "player_id" column is THEIR internal numeric ID, not
         # gsis_id - drop it first so renaming gsis_id -> player_id below
@@ -3814,7 +3860,10 @@ recently for any of this project's periodic data pulls to reflect yet
 "informational, transparently flagged, not silently absorbed into the
 statistical model" treatment already used for the OC-lineage CSV, just for
 single-event news instead of season-long context. Keyed by player_id (not
-name, to avoid any collision risk). Each entry should be removed once a real
+name, to avoid any collision risk). Weekly projections go to 0 only when
+games_est is 0. For someone out now but expected back, set games_est to the
+games he has left AND add a MANUAL_WEEKLY_OUT entry in
+scripts/build_weekly_projections.py for each week he misses. Each entry should be removed once a real
 structured source (roster status, injury report) catches up - this is a
 stopgap, not a permanent feature of the pipeline.
 """
