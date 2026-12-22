@@ -994,7 +994,7 @@ def project_weekly_points(
     easier-than-average matchup (weaker defense); <1 means tougher. Bye
     weeks, and any week where the player carries a real, currently-known
     "will not play this game" status (see WEEKLY_DEFINITE_OUT_STATUSES) or
-    an active manual status override, get an explicit 0.
+    a manual status override of 0 games, get an explicit 0.
 
     Does NOT multiply by games_est/17 (a real, deliberate change from this
     function's original design - see the 2026-09-11 CLAUDE.md entry for the
@@ -1026,8 +1026,8 @@ def project_weekly_points(
     balanced (a team's bye and its specific 17 opponents are what they
     are), so drift between the weekly sum and the season total is expected.
 
-    Needs `current_injury_status`, `status` and `manual_override_note` on
-    `board` (all already-existing board columns) to apply the definite-out zeroing -
+    Needs `games_est`, `current_injury_status`, `status` and
+    `manual_override_note` on `board` (all already-existing board columns) to apply the definite-out zeroing -
     reflects whatever was live at LOCK time, which is exactly the
     per-week-specific signal this needs (this function is meant to be
     called once per week, right before that week's games - see
@@ -1064,7 +1064,7 @@ def project_weekly_points(
 
     weeks = pd.DataFrame({"week": weekly_matchups["week"].unique()})
     schedule = board[
-        ["player_id", "team", "position", "ppg_pred", "current_injury_status", "status", "manual_override_note"]
+        ["player_id", "team", "position", "ppg_pred", "games_est", "current_injury_status", "status", "manual_override_note"]
     ].merge(weeks, how="cross")
     schedule = schedule.merge(weekly_matchups, on=["team", "week"], how="left")
 
@@ -1076,7 +1076,9 @@ def project_weekly_points(
     definite_out = (
         schedule["current_injury_status"].isin(WEEKLY_DEFINITE_OUT_STATUSES)
         | (schedule["status"] == RESERVE_ROSTER_STATUS)
-        | schedule["manual_override_note"].notna()
+        # A note alone isn't enough: Josh Jacobs kept one after he was cleared to
+        # play (games_est 9), and was wrongly projected at 0 every week.
+        | (schedule["manual_override_note"].notna() & (schedule["games_est"] == 0))
     )
     schedule["weekly_points_pred"] = (schedule["ppg_pred"] * schedule["matchup_factor"]).where(
         ~(schedule["is_bye"] | definite_out), 0.0
@@ -3858,7 +3860,10 @@ recently for any of this project's periodic data pulls to reflect yet
 "informational, transparently flagged, not silently absorbed into the
 statistical model" treatment already used for the OC-lineage CSV, just for
 single-event news instead of season-long context. Keyed by player_id (not
-name, to avoid any collision risk). Each entry should be removed once a real
+name, to avoid any collision risk). Weekly projections go to 0 only when
+games_est is 0. For someone out now but expected back, set games_est to the
+games he has left AND add a MANUAL_WEEKLY_OUT entry in
+scripts/build_weekly_projections.py for each week he misses. Each entry should be removed once a real
 structured source (roster status, injury report) catches up - this is a
 stopgap, not a permanent feature of the pipeline.
 """

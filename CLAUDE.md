@@ -5304,3 +5304,24 @@ structured data shows. Given this session runs `pull_data.py` with real network 
 fallback should rarely be more than a few days stale in practice - worth revisiting only if the sandbox's
 policy is ever found to have started blocking other hosts this pipeline depends on too.
 
+
+### 2026-12-22 - weekly projections: injured players zeroed properly, and Josh Jacobs un-zeroed
+
+Injured stars were getting full weekly projections (the Week 15 lock had Jeremiyah Love, on IR, at 14.8).
+Fixes, all in `season.py` and `build_weekly_projections.py`:
+
+- **Reserve counts as out.** nflverse roster `status == "RES"` now zeroes a player. It doesn't need Sleeper.
+- **Sleeper players with no `gsis_id` are matched** by name + position + team (`fill_missing_sleeper_ids`).
+  Sleeper leaves the ID blank for 692 of 854 rostered skill players. Flagged-out players went from 38 to 175.
+- **A manual note zeroes a week only if its `games_est` is 0.** Jacobs kept a note after being reinstated
+  (`games_est` 9) and was locked at 0 in every week checked from Week 7 on, while playing. For someone out
+  now but expected back, also add a `MANUAL_WEEKLY_OUT` entry for each week he misses.
+
+**"Out" still zeroes, tested not assumed.** The worry was that a Tuesday lock sees last week's tag. Of
+2018-2025 regulars ruled Out and not on reserve the next week, only 35% played the next game (n=1,289). For
+those averaging 8+ ppg (n=483), projecting 0 missed by 3.2 points on average vs. 10.6 for a full projection.
+The weekly script prints the notable "Out" players it zeroed; restore a confirmed return with
+`MANUAL_WEEKLY_CLEAR_OUT`, which also clears reserve status.
+
+Limits: a player who just changed teams may not match to Sleeper, and a reserve player due back that week
+stays at 0 until the roster data updates or someone clears him. The Week 7-15 locks were left as they were.
