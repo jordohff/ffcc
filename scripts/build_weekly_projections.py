@@ -21,6 +21,11 @@ projection is a stale/contaminated BOARD csv - which is exactly why
 --board-csv exists, to point at a specific point-in-time snapshot instead
 of always trusting whatever's currently on disk.
 
+Each player's scoring rate is updated with this season's results before the
+week being locked (update_board_with_results, season.py). Those stats are
+downloaded fresh on every run. If the download fails, the preseason rate is
+used and the lock's note says so.
+
 Also runs a real Monte Carlo simulation per player-week (simulate_weekly_
 outcomes, season.py) - a SEPARATE residual pool from the season-level sim
 (compute_weekly_walk_forward_residuals), since a season average smooths out
@@ -58,8 +63,10 @@ import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from ffmodel.features import compute_routes_run
+from ffmodel.data import load_weekly_stats
+from ffmodel.features import add_fantasy_target, compute_routes_run
 from ffmodel.season import (
+    MATCHUP_STRENGTH,
     aggregate_healthy_season_stats,
     aggregate_season_stats,
     apply_manual_status_overrides,
@@ -71,6 +78,7 @@ from ffmodel.season import (
     compute_weekly_walk_forward_residuals,
     project_weekly_points,
     simulate_weekly_outcomes,
+    update_board_with_results,
 )
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -156,6 +164,30 @@ MANUAL_WEEKLY_CLEAR_OUT: dict[tuple[str, int], str] = {
 }
 
 
+RESULT_COLUMNS = ["player_id", "week", "season_type", "fantasy_points", "fantasy_points_ppr"]
+
+
+def load_results_so_far(season: int, week: int) -> tuple[pd.DataFrame, str]:
+    """Download this season's stats, plus a sentence for the lock's note saying what was used."""
+    if week == 1:
+        return pd.DataFrame(columns=RESULT_COLUMNS), "Uses preseason scoring rates (no games played yet)."
+    try:
+        results = load_weekly_stats([season], all_positions=True)
+        latest = results.loc[(results["season_type"] == "REG") & (results["week"] < week), "week"].max()
+    except Exception as error:  # the weekly job runs unattended, so still produce a lock
+        print(f"WARNING: could not download {season} results ({error!r}). Using preseason scoring rates.")
+        return pd.DataFrame(columns=RESULT_COLUMNS), (
+            f"WARNING: {season} results could not be downloaded, so these use preseason scoring rates.")
+    if pd.isna(latest):
+        print(f"WARNING: no {season} results before Week {week}. Using preseason scoring rates.")
+        return results, f"WARNING: no {season} results were available, so these use preseason scoring rates."
+    if latest < week - 1:
+        print(f"WARNING: results only go through Week {latest}, not Week {week - 1}.")
+        return results, f"WARNING: scoring rates only include {season} results through Week {latest}."
+    print(f"Updating scoring rates with {season} results through Week {latest}.")
+    return results, f"Scoring rates updated with {season} results through Week {latest}."
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--week", type=int, required=True)
@@ -202,6 +234,9 @@ def main() -> None:
     ecr_history = pd.read_parquet(RAW_DIR / "market_ecr_history.parquet")
     routes = compute_routes_run(pbp, participation, weekly)
     weekly_matchups = build_weekly_matchups(schedules, args.season)
+
+    results, results_note = load_results_so_far(args.season, args.week)
+    source_note = f"{args.note} {results_note}".strip()
 
     scorings = ["half_ppr", "ppr"] if args.scoring == "both" else [args.scoring]
     LOCK_DIR.mkdir(parents=True, exist_ok=True)
@@ -250,6 +285,8 @@ def main() -> None:
                 board.loc[mask, ["current_injury_status", "status"]] = None
                 print(f"{scoring}: cleared stale weekly-out flag for {player_id} (week {wk}): {note}")
 
+        board = update_board_with_results(board, add_fantasy_target(results, scoring), args.week)
+
         # On a Tuesday, "Out" is usually last week's tag. It still counts as zero (most such
         # players miss again), so list the ones worth a news check.
         last_out = board[
@@ -262,12 +299,13 @@ def main() -> None:
 
         enriched = build_enriched_weekly(weekly, routes, ngs, scoring=scoring)
         defense_strength = compute_defense_strength(enriched)
-        weekly_board = project_weekly_points(board, weekly_matchups, defense_strength, args.season)
+        weekly_board = project_weekly_points(board, weekly_matchups, defense_strength, args.season, MATCHUP_STRENGTH)
 
-        week_board = weekly_board[weekly_board["week"] == args.week].merge(
-            board.dropna(subset=["player_id"])[["player_id", "player_display_name", "position", "team", "vbd"]],
-            on="player_id", how="left",
-        )
+        player_info = board.dropna(subset=["player_id"]).rename(columns={"ppg_pred": "updated_ppg"})[
+            ["player_id", "player_display_name", "position", "team", "vbd",
+             "preseason_ppg", "games_so_far", "updated_ppg"]
+        ]
+        week_board = weekly_board[weekly_board["week"] == args.week].merge(player_info, on="player_id", how="left")
 
         print(f"{scoring}: building weekly residual pool for the Monte Carlo sim (walk-forward, 2019-2026)...")
         season_stats = aggregate_season_stats(enriched)
@@ -284,7 +322,7 @@ def main() -> None:
         week_board["season"] = args.season
         week_board["scoring"] = scoring
         week_board["locked_at"] = locked_at
-        week_board["source_note"] = args.note
+        week_board["source_note"] = source_note
         source_board_desc = str(board_path)
         if played_teams:
             source_board_desc += f" (base) + {args.historical_board_csv} for {sorted(played_teams)}"
@@ -292,7 +330,7 @@ def main() -> None:
 
         cols = [
             "season", "week", "player_id", "player_display_name", "position", "team", "opponent",
-            "is_bye", "matchup_factor", "weekly_points_pred",
+            "is_bye", "preseason_ppg", "games_so_far", "updated_ppg", "matchup_factor", "weekly_points_pred",
             "sim_p10", "sim_p25", "sim_median", "sim_p75", "sim_p90", "sim_bust_prob", "sim_boom_prob",
             "scoring", "locked_at", "source_note", "source_board",
         ]

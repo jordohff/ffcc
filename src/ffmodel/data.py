@@ -44,7 +44,7 @@ TEAM_CODE_FIXES = {
 }
 
 
-def load_weekly_stats(seasons: list[int]) -> pd.DataFrame:
+def load_weekly_stats(seasons: list[int], all_positions: bool = False) -> pd.DataFrame:
     """Pull weekly player stat lines for the given seasons from nflreadpy.
 
     Each row is one player's stat line for one week of one season: targets,
@@ -52,12 +52,16 @@ def load_weekly_stats(seasons: list[int]) -> pd.DataFrame:
     (standard scoring) and fantasy_points_ppr (PPR scoring) for us, so we don't
     need to hand-roll a scoring formula.
 
-    Only keeps QB/RB/WR/TE rows since those are the positions we're projecting.
+    Only keeps QB/RB/WR/TE rows since those are the positions we're projecting,
+    unless all_positions is True. Travis Hunter is listed as a CB here, so the
+    default leaves him out.
     """
     import nflreadpy as nfl
 
     weekly = nfl.load_player_stats(seasons, summary_level="week")
     df = weekly.to_pandas()
+    if all_positions:
+        return df
     return df[df["position"].isin(FANTASY_POSITIONS)].reset_index(drop=True)
 
 

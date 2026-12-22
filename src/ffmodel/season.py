@@ -973,9 +973,43 @@ WEEKLY_DEFINITE_OUT_STATUSES = {"Out", "IR", "PUP", "NFI", "Suspended", "Sus", "
 # scheduled weekly refresh may only have an old Sleeper file.
 RESERVE_ROSTER_STATUS = "RES"
 
+# How the weekly projections react to this season's results. Chosen on 2019-2025, where they lowered
+# error (RMSE) for every position in every season, then checked on 2026 (see CLAUDE.md, 2026-12-22).
+PRESEASON_GAMES = 5  # the preseason rate counts as much as this many real games
+MATCHUP_STRENGTH = 0.5  # share of the full matchup adjustment to apply
+
+
+def update_rate(ppg_pred, points, games):
+    """Average the preseason rate with this season's real games.
+
+    Example: projected at 9.4 a game, then 220 points in 10 games -> (5 * 9.4 + 220) / 15 = 17.8.
+    With no games yet, this is just the preseason rate.
+    """
+    return (PRESEASON_GAMES * ppg_pred + points) / (PRESEASON_GAMES + games)
+
+
+def update_board_with_results(board: pd.DataFrame, results: pd.DataFrame, week: int) -> pd.DataFrame:
+    """Update each player's `ppg_pred` using this season's results from BEFORE `week` only.
+
+    `results` is one row per player per game: player_id, week, season_type, fantasy_points_target.
+    The original number is kept as `preseason_ppg`, next to `games_so_far`.
+    """
+    earlier = results[(results["season_type"] == "REG") & (results["week"] < week)]
+    totals = earlier.groupby("player_id")["fantasy_points_target"].agg(["sum", "size"])
+    board = board.copy()
+    board["preseason_ppg"] = board["ppg_pred"]
+    board["games_so_far"] = board["player_id"].map(totals["size"]).fillna(0).astype(int)
+    points = board["player_id"].map(totals["sum"]).fillna(0)
+    board["ppg_pred"] = update_rate(board["preseason_ppg"], points, board["games_so_far"])
+    return board
+
 
 def project_weekly_points(
-    board: pd.DataFrame, weekly_matchups: pd.DataFrame, defense_strength: pd.DataFrame, target_season: int
+    board: pd.DataFrame,
+    weekly_matchups: pd.DataFrame,
+    defense_strength: pd.DataFrame,
+    target_season: int,
+    matchup_strength: float = 1.0,
 ) -> pd.DataFrame:
     """Distribute each player's season-level `ppg_pred` across the actual
     2026 schedule, week by week, scaled up or down by how tough that
@@ -995,6 +1029,10 @@ def project_weekly_points(
     weeks, and any week where the player carries a real, currently-known
     "will not play this game" status (see WEEKLY_DEFINITE_OUT_STATUSES) or
     a manual status override of 0 games, get an explicit 0.
+
+    `matchup_strength` shrinks that adjustment: 0.5 turns a 1.20 matchup into
+    a 10% boost. The weekly locks use MATCHUP_STRENGTH, with a `ppg_pred`
+    already updated by update_board_with_results.
 
     Does NOT multiply by games_est/17 (a real, deliberate change from this
     function's original design - see the 2026-09-11 CLAUDE.md entry for the
@@ -1080,9 +1118,9 @@ def project_weekly_points(
         # play (games_est 9), and was wrongly projected at 0 every week.
         | (schedule["manual_override_note"].notna() & (schedule["games_est"] == 0))
     )
-    schedule["weekly_points_pred"] = (schedule["ppg_pred"] * schedule["matchup_factor"]).where(
-        ~(schedule["is_bye"] | definite_out), 0.0
-    )
+    schedule["weekly_points_pred"] = (
+        schedule["ppg_pred"] * (1 + matchup_strength * (schedule["matchup_factor"] - 1))
+    ).where(~(schedule["is_bye"] | definite_out), 0.0)
     return schedule[["player_id", "week", "opponent", "is_bye", "matchup_factor", "weekly_points_pred"]]
 
 
@@ -1094,8 +1132,9 @@ def compute_weekly_walk_forward_residuals(
     end_season: int = 2026,
 ) -> pd.DataFrame:
     """Real historical (actual - predicted) errors for a SINGLE WEEK's point
-    estimate (`ppg_pred * matchup_factor`, the corrected formula - see
-    project_weekly_points), pooled by position - the raw material for
+    estimate, made the same way as the weekly locks (preseason rate updated
+    with that season's earlier games, then the reduced matchup adjustment -
+    see update_rate and MATCHUP_STRENGTH), pooled by position - the raw material for
     simulate_weekly_outcomes.
 
     Deliberately a SEPARATE residual pool from compute_walk_forward_residuals
@@ -1146,7 +1185,11 @@ def compute_weekly_walk_forward_residuals(
 
     real_weekly = enriched_weekly[enriched_weekly["season_type"] == "REG"][
         ["player_id", "season", "week", "position", "opponent_team", "fantasy_points_target"]
-    ].rename(columns={"opponent_team": "opponent"})
+    ].rename(columns={"opponent_team": "opponent"}).sort_values("week")
+    # What each player had done that season before each game (the game itself is subtracted out)
+    player_season = real_weekly.groupby(["player_id", "season"])["fantasy_points_target"]
+    real_weekly["games_so_far"] = player_season.cumcount()
+    real_weekly["points_so_far"] = player_season.cumsum() - real_weekly["fantasy_points_target"]
 
     results = []
     for test_season in range(start_season, end_season):
@@ -1167,7 +1210,9 @@ def compute_weekly_walk_forward_residuals(
             on=["opponent", "position"], how="left",
         )
         merged["matchup_factor"] = merged["matchup_factor"].fillna(1.0)
-        merged["weekly_resid"] = merged["fantasy_points_target"] - (merged["ppg_pred"] * merged["matchup_factor"])
+        rate = update_rate(merged["ppg_pred"], merged["points_so_far"], merged["games_so_far"])
+        predicted = rate * (1 + MATCHUP_STRENGTH * (merged["matchup_factor"] - 1))
+        merged["weekly_resid"] = merged["fantasy_points_target"] - predicted
         results.append(merged[["position", "weekly_resid"]])
 
     if not results:
