@@ -17,7 +17,6 @@ FONT = ROOT / "assets" / "fonts" / "AlfaSlabOne-Regular.ttf"
 
 # Same colors as scripts/chart_style.py
 PINE, CREAM, GOLD, SUNSET = "#10241e", "#f6ecd6", "#f2b84b", "#e8743b"
-CONTOUR = "#28473d"
 
 
 def mark(letter=CREAM, flag=SUNSET, ball=GOLD):
@@ -52,11 +51,8 @@ def wordmark(text, x, baseline, size, color):
 
 def avatar():
     """Square profile picture; everything important stays inside X's circle crop."""
-    rings = "".join(
-        f'<ellipse cx="410" cy="440" rx="{r}" ry="{r * 0.72:.0f}" fill="none" stroke="{CONTOUR}" '
-        f'stroke-width="5" transform="rotate(-24 410 440)"/>' for r in range(70, 420, 50))
     centered = f'<g transform="translate(256 256) scale(1.06) translate(-230 -260)">{mark()}</g>'
-    return svg(512, 512, f'<rect width="512" height="512" fill="{PINE}"/>{rings}{centered}')
+    return svg(512, 512, f'<rect width="512" height="512" fill="{PINE}"/>{centered}')
 
 
 def lockup(letter, background=None):
