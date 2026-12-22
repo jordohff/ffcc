@@ -1,7 +1,8 @@
 """House style for shareable charts, branded @Jordodata ("Twilight Fairway").
 
 The look: a golf course at dusk. Deep pine background, cream text, a heavy slab
-headline, and a footer with the J logo beside the handle on a gold band.
+headline, putting-green contour lines in the corner, and a footer with the J logo
+beside the handle on a gold band. (The logo files themselves stay free of the lines.)
 
 matplotlib is NOT a project dependency, so run chart scripts like this:
     uv run --with matplotlib python your_chart.py
@@ -66,6 +67,16 @@ def _overlay(fig, zorder):
     return layer, width, height
 
 
+def _draw_contours(fig):
+    """Putting-green contour lines in the top-right corner."""
+    layer, width, height = _overlay(fig, zorder=-5)
+    angle = np.linspace(0, 2 * np.pi, 400)
+    for i in range(1, 8):
+        wobble = 1 + 0.10 * np.sin(3 * angle + 0.5 + i * 0.12) + 0.05 * np.sin(5 * angle + i * 0.2)
+        layer.plot(width - 0.9 + 0.42 * i * wobble * np.cos(angle),
+                   height - 0.2 + 0.22 * i * wobble * np.sin(angle), color=GRID, lw=1.3)
+
+
 def _draw_logo(layer, left, bottom, height):
     """The J logo. Same shapes as mark() in scripts/build_logo.py, which is 328 units tall."""
     scale = height / 328
@@ -95,6 +106,7 @@ def new_figure(title, subtitle, ncols=1, width_ratios=None):
     """Start a branded 16:9 chart. Returns the figure and its panel(s)."""
     fig, axes = plt.subplots(1, ncols, figsize=(16, 9), dpi=200, facecolor=PINE, gridspec_kw=dict(
         width_ratios=width_ratios, left=0.065, right=0.975, top=0.775, bottom=0.235, wspace=0.16))
+    _draw_contours(fig)
     headline = fig.text(0.04, 0.905, title, fontproperties=HEADLINE, fontsize=35)
     # Shrink long headlines until they fit across the page
     while headline.get_window_extent().x1 > 0.96 * fig.bbox.width:

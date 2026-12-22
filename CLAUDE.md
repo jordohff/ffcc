@@ -53,8 +53,9 @@ fantasy-football-model/
     pull_data.py                # caches all raw data to data/raw/*.parquet
     build_projections.py        # weekly in-season backtest -> output/projections/
     build_draft_rankings.py     # pre-draft season-long rankings -> output/draft_rankings/
+    backtest_weekly.py          # grades the locked weekly projections against real results
     chart_style.py              # @Jordodata house style for shareable charts
-    analysis/                   # one-off studies behind shared charts (O-line rankings, QB sacks);
+    analysis/                   # one-off studies behind shared charts (O-line, QB sacks, UDFA WRs);
                                  #   data cached in data/raw/analysis/, charts -> output/charts/
   artifact/draft_board_template.html  # published draft board page WITHOUT its data (see below)
   data/raw/                # cached raw pulls (gitignored, regenerate via scripts)
@@ -92,8 +93,9 @@ hand-edited or committed. Only code is committed.
 ## Chart branding (applies to every shareable chart)
 
 - Brand every chart, graphic, or image made to share as **@Jordodata**, using the house style in
-  `scripts/chart_style.py` ("Twilight Fairway": deep pine background, cream slab headline, and a footer
-  with the J logo beside the handle on a gold band). Logo files are in `assets/logo/`, drawn by `scripts/build_logo.py`. Don't fall back to a plain default look.
+  `scripts/chart_style.py` ("Twilight Fairway": deep pine background with putting-green contour lines in the
+  corner, cream slab headline, and a footer with the J logo beside the handle on a gold band). The contour
+  lines go on charts only, never on the logo (user's choice, 2026-12-22). Logo files are in `assets/logo/`, drawn by `scripts/build_logo.py`. Don't fall back to a plain default look.
 - Color roles: SUNSET orange = the player the chart is about, SKY blue = the comparison, GOLD = trend lines
   and averages, CREAM = other labeled players, MUTED = everyone else.
 - Keep headlines short (about 45 characters) and state the finding. Credit the data source in the footer.
@@ -5325,3 +5327,20 @@ The weekly script prints the notable "Out" players it zeroed; restore a confirme
 
 Limits: a player who just changed teams may not match to Sleeper, and a reserve player due back that week
 stays at 0 until the roster data updates or someone clears him. The Week 7-15 locks were left as they were.
+
+### 2026-12-22 (cont'd) - weekly locks graded: the scoring rate never updates in-season
+
+`scripts/backtest_weekly.py` grades the committed Week 1-15 locks (half-PPR, 5,387 player-weeks where the
+player played; NE@KC in Week 15 not final). Use `--refresh` for new results.
+
+- Overall bias is near zero, but the typical miss is 3.98 points and weekly rank correlation is 0.555. That
+  is level with a plain season average (0.554) and behind FantasyPros experts (0.634, though theirs are
+  collected Fridays and ours lock Tuesdays).
+- **Cause: `ppg_pred` is a preseason number and stays frozen all year.** Chuba Hubbard was at 9.4 before the
+  matchup adjustment every week while averaging 22.0.
+- The simulated 10-90% range is too narrow for projected starters: it held 54-63% of RB/WR/TE results, not 80%.
+  Likely cause: the error pool mixes in bench players, whose scores vary less.
+
+**Tested fix, NOT shipped, waiting on the user:** `(5 * ppg_pred + 2026 points so far) / (5 + games so far)`, with
+the matchup adjustment cut in half. On 2019-2025 it lowered error (RMSE) at every position in every season. On
+2026 the typical miss went 3.98 -> 3.80 and rank correlation 0.555 -> 0.601, better in 12 of 14 weeks.
