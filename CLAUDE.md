@@ -5341,6 +5341,24 @@ player played; NE@KC in Week 15 not final). Use `--refresh` for new results.
 - The simulated 10-90% range is too narrow for projected starters: it held 54-63% of RB/WR/TE results, not 80%.
   Likely cause: the error pool mixes in bench players, whose scores vary less.
 
-**Tested fix, NOT shipped, waiting on the user:** `(5 * ppg_pred + 2026 points so far) / (5 + games so far)`, with
-the matchup adjustment cut in half. On 2019-2025 it lowered error (RMSE) at every position in every season. On
-2026 the typical miss went 3.98 -> 3.80 and rank correlation 0.555 -> 0.601, better in 12 of 14 weeks.
+**Fixed, starting with the Week 16 lock.** `update_board_with_results` (season.py) makes each week's rate
+`(5 * preseason ppg_pred + 2026 points so far) / (5 + games so far)`, using only weeks before the one being
+locked, and the weekly lock now applies half of the matchup adjustment (`MATCHUP_STRENGTH`). The simulation's
+error pool uses the same formula. On 2019-2025 this lowered error (RMSE) at every position in every season.
+
+`backtest_weekly.py` replays 2026 this way, week by week (half-PPR, Weeks 1-15):
+
+| | locked | updated |
+|---|---|---|
+| Typical miss, everyone | 3.98 | 3.80 |
+| Typical miss, projected starters | 6.49 | 6.18 |
+| Rank correlation (experts 0.634) | 0.555 | 0.601 |
+
+- `build_weekly_projections.py` downloads 2026 stats itself, so the scheduled job needs no new step. The lock's
+  note says which week the results run through, or carries a WARNING if the download failed (it then falls back
+  to preseason rates). Locks now also store `preseason_ppg`, `games_so_far` and `updated_ppg`.
+- The draft board is unaffected: it still uses the preseason rate and the full matchup adjustment.
+- **Travis Hunter does have stats.** nflverse lists him as a CB, and `load_weekly_stats` keeps only QB/RB/WR/TE.
+  That is why he looked like he had none (2026-09-01 entry). The weekly update passes `all_positions=True`; the
+  draft pipeline still drops him.
+- Not fixed: the simulated range is still too narrow for projected RB/WR/TE starters (51-63% inside, not 80%).

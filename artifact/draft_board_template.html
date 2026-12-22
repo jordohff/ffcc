@@ -762,11 +762,11 @@
   </div>
 
   <footer>
-    Opponent-adjusted weekly point projections &mdash; <code>ppg_pred &times; matchup_factor</code>, zeroed
-    for a bye week or a real, confirmed "not playing this game" status (Out/IR/a manual override). This
-    redistributes the season model's own already-validated rate across the real schedule (weighting each
-    week by how tough that specific opponent is at the player's position, vs. league average) - it is NOT a
-    separately re-fit weekly model that reacts to in-season form.<br>
+    Opponent-adjusted weekly point projections &mdash; zeroed for a bye week or a
+    confirmed "not playing this game" status (Out/IR/a manual override). From Week 16, each player's scoring
+    rate blends the preseason projection (counted as 5 games) with this season's results through the prior
+    week, then moves up or down by half of the matchup factor. Weeks 1-15 used the preseason rate and the full
+    matchup factor.<br>
     <b>Matchup factor</b> above 1.0 means an easier-than-average matchup that week (weaker opposing defense at
     that position); below 1.0 means tougher.<br>
     <b>Locked before kickoff</b> &mdash; each week's numbers are a real, point-in-time snapshot saved before

@@ -1,10 +1,12 @@
 """Grade the locked weekly projections against what actually happened.
 
 Each file in data/weekly_locks/ was saved before that week's games, so this is an
-honest test: nothing here is re-predicted with hindsight.
+honest test. It also replays the season week by week with the current method, where each
+week's scoring rate is updated using only results from the weeks before it.
 
 Compared on the same players:
-    model    our locked projection
+    locked   the projection we saved before that week (Weeks 1-15 never updated for 2026 results)
+    updated  the replay: preseason rate averaged with 2026 results through the prior week
     average  each player's 2026 points per game before that week (a simple baseline)
     experts  FantasyPros weekly consensus ranks, collected each Friday. That gives them about
              three more days of news than our Tuesday locks, and Thursday's game is over.
@@ -20,6 +22,8 @@ import nflreadpy as nfl
 import numpy as np
 import pandas as pd
 import requests
+
+from ffmodel.season import MATCHUP_STRENGTH, update_rate
 
 ROOT = Path(__file__).resolve().parents[1]
 CACHE = ROOT / "data" / "raw" / "analysis"
@@ -93,6 +97,16 @@ def build_table(scoring, refresh=False):
         table.loc[rows, "average"] = table.loc[rows, "player_id"].map(before["mean"])
         table.loc[rows, "games_before"] = table.loc[rows, "player_id"].map(before["size"]).fillna(0)
 
+    # The replay. Locks before Week 16 don't store the preseason rate, so undo their matchup adjustment.
+    # Players locked at 0 (out) stay at 0.
+    preseason = table["weekly_points_pred"] / table["matchup_factor"]
+    if "preseason_ppg" in table:
+        preseason = table["preseason_ppg"].fillna(preseason)
+    points_before = (table["average"] * table["games_before"]).fillna(0)
+    rate = update_rate(preseason, points_before, table["games_before"])
+    table["updated"] = (rate * (1 + MATCHUP_STRENGTH * (table["matchup_factor"] - 1))).where(
+        table["weekly_points_pred"] != 0, 0)
+
     # Expert ranks: the scrape that falls inside each week's game dates
     dates = schedule.groupby("week")["gameday"].agg(["min", "max"])
     experts = experts.assign(position=experts["page_type"].str[-2:].str.upper(), key=experts["player"].map(simple_name))
@@ -139,19 +153,28 @@ def main():
     print(pd.DataFrame({"all": inside.groupby(played["position"]).mean(),
                         "starters": inside[starters.index].groupby(starters["position"]).mean()}).round(3).to_string())
 
-    # Same players for all three sources, from Week 2 on (the average needs a prior game)
+    # Same players for every source, from Week 2 on (the average needs a prior game)
     shared = played.dropna(subset=["average", "ecr"]).copy()
     shared["experts"] = -shared["ecr"]
-    result = rank_scores(shared, {"model": "pred", "average": "average", "experts": "experts"})
-    print(f"\nRANKINGS, same {len(shared)} player-weeks for all three")
+    result = rank_scores(shared, {"locked": "pred", "updated": "updated", "average": "average", "experts": "experts"})
+    print(f"\nRANKINGS, same {len(shared)} player-weeks for every source")
     print(result.pivot_table(index="position", columns="source", values=["rank_corr", "hit_rate"], margins=True)
           .round(3).to_string())
     result["stretch"] = pd.cut(result["week"], [0, 5, 10, 18], labels=["weeks 2-5", "weeks 6-10", "weeks 11+"])
     print(result.pivot_table(index="stretch", columns="source", values=["rank_corr", "hit_rate"], observed=True)
           .round(3).to_string())
 
-    out = played.groupby("week")["error"].agg(bias="mean", typical_miss=lambda e: e.abs().mean())
-    print("\nBY WEEK", out.round(2).T.to_string(), sep="\n")
+    # Week by week: how far off were the locks, and the replay that learns from the prior weeks?
+    miss = pd.DataFrame({name: (played[column] - played["actual"]).abs()
+                         for name, column in (("locked_miss", "pred"), ("updated_miss", "updated"))})
+    by_week = miss.groupby(played["week"]).mean()
+    starter_miss = miss.loc[starters.index].groupby(starters["week"]).mean().add_prefix("starter_")
+    ranks = result[result["source"] != "average"].groupby(["week", "source"])["rank_corr"].mean().unstack()
+    print("\nBY WEEK (typical miss in points, then rank correlation)")
+    print(by_week.join(starter_miss).join(ranks.add_suffix("_rank")).round(2).to_string())
+    print("\nTYPICAL MISS, all weeks:", miss.mean().round(2).to_dict(),
+          "| starters:", miss.loc[starters.index].mean().round(2).to_dict())
+    print(miss.groupby(played["position"]).mean().round(2).to_string())
 
     missed = table[~table["played"] & (table["pred"] >= 8)]
     zeroed = table[table["played"] & (table["pred"] <= 0) & (table["actual"] >= 8)]
