@@ -1,0 +1,1648 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1"><style>:root{color-scheme:light}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+
+<title>2026 Draft Board</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;700;800&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #F3F4EC;
+    --surface: #FFFFFF;
+    --surface-alt: #E9EBDF;
+    --surface-raise: #FBFBF6;
+    --ink: #1E2019;
+    --ink-soft: #5B5F4F;
+    --ink-faint: #8B8F79;
+    --border: #D8DAC8;
+    --border-soft: #E4E5D9;
+    --accent: #B8842B;
+    --accent-ink: #FFFFFF;
+    --accent-soft: #EFE3C4;
+    --qb: #4C6FCB;
+    --rb: #BD6E3D;
+    --wr: #2E8F7F;
+    --te: #93619F;
+    --k: #A6862A;
+    --dst: #5C6270;
+    --warn: #B23A2E;
+    --warn-soft: #F3DAD5;
+    --good: #3E7D4B;
+    --shadow: 0 1px 2px rgba(30,32,25,0.06), 0 8px 24px -12px rgba(30,32,25,0.18);
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #14150F;
+      --surface: #1C1E15;
+      --surface-alt: #262819;
+      --surface-raise: #21231A;
+      --ink: #ECEDE0;
+      --ink-soft: #A7AA95;
+      --ink-faint: #71745F;
+      --border: #34362A;
+      --border-soft: #2A2C20;
+      --accent: #D9A441;
+      --accent-ink: #1A1608;
+      --accent-soft: #3A3018;
+      --qb: #7C97E0;
+      --rb: #D9905F;
+      --wr: #52BBA8;
+      --te: #B583C0;
+      --k: #D9BC5C;
+      --dst: #9BA1B0;
+      --warn: #E07A6B;
+      --warn-soft: #4A2620;
+      --good: #6BB77B;
+      --shadow: 0 1px 2px rgba(0,0,0,0.3), 0 12px 30px -14px rgba(0,0,0,0.6);
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #14150F;
+    --surface: #1C1E15;
+    --surface-alt: #262819;
+    --surface-raise: #21231A;
+    --ink: #ECEDE0;
+    --ink-soft: #A7AA95;
+    --ink-faint: #71745F;
+    --border: #34362A;
+    --border-soft: #2A2C20;
+    --accent: #D9A441;
+    --accent-ink: #1A1608;
+    --accent-soft: #3A3018;
+    --qb: #7C97E0;
+    --rb: #D9905F;
+    --wr: #52BBA8;
+    --te: #B583C0;
+    --warn: #E07A6B;
+    --warn-soft: #4A2620;
+    --good: #6BB77B;
+    --shadow: 0 1px 2px rgba(0,0,0,0.3), 0 12px 30px -14px rgba(0,0,0,0.6);
+    color-scheme: dark;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "IBM Plex Sans", system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .tabular { font-variant-numeric: tabular-nums; font-family: "IBM Plex Mono", ui-monospace, monospace; }
+
+  .page { max-width: 1180px; margin: 0 auto; padding: 0 20px 64px; }
+
+  /* Site-level nav, above both pages' own mastheads - the two page tabs
+     (Draft Board / Weekly Rankings) live here, not inside either page, so
+     they read as a persistent app-level control rather than something
+     scoped to whichever page happens to be open. Sticky at the true top of
+     the viewport (safe for the same reason header.masthead always was -
+     nothing about its own ancestors sets overflow, so nothing hijacks its
+     containing block - see the split-table CSS comment further down for
+     the general rule this project learned the hard way). z-index above the
+     masthead's own 30 so it always stays on top when both are stuck. */
+  nav.site-nav {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    background: var(--ink);
+    padding: 0 20px;
+  }
+  .site-nav-inner {
+    max-width: 1180px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    height: 44px;
+  }
+  .site-brand {
+    font-family: "Big Shoulders Display", sans-serif;
+    font-weight: 700;
+    font-size: 14px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--bg);
+    white-space: nowrap;
+  }
+  .page-tabs { display: flex; gap: 2px; }
+  .page-tabs button {
+    font-family: "IBM Plex Sans", sans-serif;
+    font-size: 12.5px;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    padding: 6px 13px;
+    border: none;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--ink-soft);
+    cursor: pointer;
+  }
+  :root:not([data-theme="light"]) .page-tabs button { color: #9a9d8a; }
+  .page-tabs button:hover { color: var(--bg); }
+  :root:not([data-theme="light"]) .page-tabs button:hover { color: #e8e9dc; }
+  .page-tabs button.active { background: var(--accent); color: var(--accent-ink); }
+
+  header.masthead {
+    position: sticky;
+    /* Sticks right below the site-nav bar, not at the true top:0 anymore -
+       --nav-h is the site-nav's own measured height (see syncMastheadHeight). */
+    top: var(--nav-h, 44px);
+    z-index: 30;
+    background: var(--bg);
+    padding: 22px 20px 14px;
+    border-bottom: 1px solid var(--border);
+  }
+  .masthead-inner { max-width: 1180px; margin: 0 auto; }
+  .last-updated {
+    text-align: right;
+    font-size: 10.5px;
+    color: var(--ink-faint);
+    margin-bottom: 6px;
+  }
+  .title-row {
+    display: flex;
+    align-items: baseline;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+  h1 {
+    font-family: "Big Shoulders Display", sans-serif;
+    font-weight: 800;
+    font-size: clamp(28px, 4vw, 42px);
+    letter-spacing: 0.01em;
+    text-transform: uppercase;
+    margin: 0;
+    line-height: 0.95;
+    text-wrap: balance;
+  }
+  .subtitle {
+    color: var(--ink-soft);
+    font-size: 13.5px;
+    margin: 4px 0 0;
+  }
+  .subtitle .updated { color: var(--ink-faint); }
+
+  .controls {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-top: 16px;
+  }
+  .search-wrap { position: relative; flex: 1 1 220px; min-width: 180px; }
+  input[type="search"] {
+    width: 100%;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--ink);
+    border-radius: 8px;
+    padding: 9px 12px 9px 32px;
+    font-size: 14px;
+    font-family: inherit;
+  }
+  input[type="search"]:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .search-wrap svg {
+    position: absolute; left: 10px; top: 50%; transform: translateY(-50%);
+    width: 15px; height: 15px; color: var(--ink-faint); pointer-events: none;
+  }
+
+  .chip-group { display: flex; gap: 6px; flex-wrap: wrap; }
+  .chip {
+    font-family: "IBM Plex Sans", sans-serif;
+    font-size: 12.5px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    padding: 7px 12px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--ink-soft);
+    cursor: pointer;
+    user-select: none;
+    transition: background 0.12s, color 0.12s, border-color 0.12s;
+  }
+  .chip:hover { border-color: var(--ink-faint); }
+  .chip.active { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+  .chip.pos-QB.active { background: var(--qb); border-color: var(--qb); color: #fff; }
+  .chip.pos-RB.active { background: var(--rb); border-color: var(--rb); color: #fff; }
+  .chip.pos-WR.active { background: var(--wr); border-color: var(--wr); color: #fff; }
+  .chip.pos-TE.active { background: var(--te); border-color: var(--te); color: #fff; }
+  .chip.pos-K.active { background: var(--k); border-color: var(--k); color: #fff; }
+  .chip.pos-DST.active { background: var(--dst); border-color: var(--dst); color: #fff; }
+
+  .scoring-toggle {
+    display: inline-flex;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  .scoring-toggle button {
+    font-family: "IBM Plex Sans", sans-serif;
+    font-size: 12.5px;
+    font-weight: 600;
+    padding: 8px 14px;
+    background: var(--surface);
+    color: var(--ink-soft);
+    border: none;
+    cursor: pointer;
+  }
+  .scoring-toggle button + button { border-left: 1px solid var(--border); }
+  .scoring-toggle button.active { background: var(--accent); color: var(--accent-ink); }
+
+  /* Deliberately a DIFFERENT active color (dark ink, not the gold accent
+     the scoring toggle uses) so the two toggles read as visually distinct
+     controls, not variants of the same one - view is a different axis
+     (whose ranking) than scoring (which format). */
+  .view-toggle {
+    display: inline-flex;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  .view-toggle button {
+    font-family: "IBM Plex Sans", sans-serif;
+    font-size: 12.5px;
+    font-weight: 700;
+    padding: 8px 14px;
+    background: var(--surface);
+    color: var(--ink-soft);
+    border: none;
+    cursor: pointer;
+  }
+  .view-toggle button + button { border-left: 1px solid var(--border); }
+  .view-toggle button.active { background: var(--ink); color: var(--bg); }
+
+  .drafted-toggle {
+    font-family: "IBM Plex Sans", sans-serif;
+    font-size: 12.5px;
+    font-weight: 600;
+    padding: 7px 12px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--ink-soft);
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .drafted-toggle:hover { border-color: var(--ink-faint); }
+  .drafted-toggle b { font-family: "IBM Plex Mono", monospace; font-weight: 600; }
+  .drafted-toggle.showing { background: var(--warn-soft); color: var(--warn); border-color: var(--warn); }
+
+  .clear-drafted {
+    font-family: "IBM Plex Sans", sans-serif;
+    font-size: 12.5px;
+    font-weight: 600;
+    padding: 7px 12px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--ink-soft);
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .clear-drafted:hover { border-color: var(--warn); color: var(--warn); }
+  .clear-drafted.confirm { background: var(--warn-soft); color: var(--warn); border-color: var(--warn); }
+
+  .new-badge { color: var(--good); font-weight: 700; }
+  td.center, th.center { text-align: center; }
+  td.new-col, th.center { padding-left: 4px; padding-right: 4px; }
+
+  .filters-toggle {
+    margin-left: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-family: "IBM Plex Sans", sans-serif;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 7px 12px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--ink-soft);
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .filters-toggle:hover { border-color: var(--ink-faint); }
+  .filters-toggle .chevron { font-size: 9px; transition: transform 0.15s; transform: rotate(0deg); }
+  .filters-toggle.collapsed .chevron { transform: rotate(-90deg); }
+
+  th.draft-col, td.draft-col { width: 26px; padding-left: 14px; padding-right: 2px; }
+  /* Custom-drawn, not native - a native checkbox at this small a size with
+     only accent-color set renders a stray dot artifact on some mobile
+     browsers. appearance:none removes native rendering entirely so this
+     looks the same everywhere. */
+  .draft-check {
+    appearance: none;
+    -webkit-appearance: none;
+    width: 16px;
+    height: 16px;
+    margin: 0;
+    border: 1.5px solid var(--border);
+    border-radius: 4px;
+    background: var(--surface);
+    cursor: pointer;
+    vertical-align: middle;
+    position: relative;
+  }
+  .draft-check:hover { border-color: var(--ink-faint); }
+  .draft-check:checked { background: var(--accent); border-color: var(--accent); }
+  .draft-check:checked::after {
+    content: '';
+    position: absolute;
+    left: 4px;
+    top: 1px;
+    width: 4px;
+    height: 8px;
+    border: solid var(--accent-ink);
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
+  }
+  tbody tr.row.drafted { opacity: 0.4; }
+  tbody tr.row.drafted .player-name { text-decoration: line-through; }
+  tbody tr.row.drafted:hover { background: none; }
+
+  table.consensus-mode { min-width: 980px; }
+
+  .count-line {
+    font-size: 12px;
+    color: var(--ink-faint);
+    margin-top: 10px;
+    letter-spacing: 0.01em;
+  }
+
+  /* Split header/body tables, NOT one table with a sticky thead inside an
+     overflow:auto wrapper - deliberately, after two earlier attempts at
+     the single-table approach both had real problems (a bounded panel with
+     its own scrollbar, which the user explicitly didn't want; and before
+     that, overflow-x on a wrapper silently hijacking the sticky
+     containing block). This way the WHOLE PAGE scrolls vertically like a
+     normal page (no inner scrollbar at all), while horizontal scroll is
+     confined to the body rows only - the header row is a SEPARATE element
+     that stays pinned via `position: sticky` (safe: nothing about
+     .thead-shell's OWN ancestors has any overflow set, so it sticks
+     relative to the true page viewport, not a hijacked container) and is
+     kept in horizontal sync with the body purely via JS (scrollLeft
+     mirrored on every 'scroll' event - see syncHeaderScroll). Two
+     independent <table> elements (one header-only, one body-only) MUST
+     have identical, explicit column widths (table-layout: fixed + the
+     same width on every matching th/td, generated from one shared
+     COLUMNS width list) or their columns won't line up vertically. */
+  /* NOT overflow:hidden/auto here - .table-wrap must stay a plain,
+     no-overflow element, or it becomes the sticky containing block for
+     .thead-shell below (the exact bug fixed twice already this session)
+     even though .thead-shell needs to stick relative to the true page
+     viewport, not this wrapper. */
+  .table-wrap { margin-top: 4px; }
+  .thead-shell {
+    position: sticky;
+    /* Sticks right below the masthead (which is ALSO sticky, pinned at
+       top:0) - not top:0 itself, or the two would overlap once the
+       masthead is scrolled-and-stuck. Same --masthead-h var as before,
+       just feeding a different property now. */
+    top: var(--masthead-h, 160px);
+    z-index: 5;
+    overflow: hidden;
+    background: var(--bg);
+    border-bottom: 1px solid var(--border);
+  }
+  /* overflow-y MUST be explicit (not left to default) - per the CSS spec,
+     overflow-x: auto with no overflow-y declared silently computes
+     overflow-y to auto too, which - confirmed empirically, a real bug
+     caught in testing, not theoretical - makes this element capture and
+     SWALLOW the mouse wheel's vertical scroll whenever the cursor is over
+     the table, even though it has no vertical overflow to actually
+     scroll (content never exceeds its own height, since there's no
+     max-height here). The page then fails to scroll at all whenever the
+     mouse happens to be over the table, which is most of the page.
+     overflow-y: hidden has no visible clipping effect (nothing overflows
+     that axis) but does NOT capture the wheel gesture, so it passes
+     through to the page as normal. */
+  .tbody-shell { overflow-x: auto; overflow-y: hidden; }
+  /* .split-table: shared by both pages' head/body table pairs (draft board
+     AND weekly rankings) - the class, not the id, carries the real styling
+     so a second page can reuse the exact same split-header/frozen-column
+     mechanics (and the browser-quirk fixes baked into it) without
+     duplicating any CSS. */
+  .split-table {
+    width: 100%;
+    min-width: 760px;
+    border-collapse: separate;
+    border-spacing: 0;
+    table-layout: fixed;
+  }
+  .split-table.consensus-mode { min-width: 980px; }
+
+  .week-select { display: flex; gap: 6px; flex-wrap: wrap; }
+  .week-select button {
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: 12.5px;
+    font-weight: 600;
+    padding: 7px 13px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--ink-soft);
+    cursor: pointer;
+  }
+  .week-select button:hover { border-color: var(--ink-faint); }
+  .week-select button.active { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+
+  thead th {
+    background: var(--bg);
+    text-align: left;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--ink-faint);
+    padding: 10px 10px 8px;
+    cursor: pointer;
+    white-space: nowrap;
+    user-select: none;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  thead th:hover { color: var(--ink); }
+  thead th.num { text-align: right; }
+  thead th .arrow { display: inline-block; margin-left: 3px; opacity: 0; font-size: 9px; }
+  thead th.sorted .arrow { opacity: 1; color: var(--accent); }
+
+  /* Marks the boundary between real-2025 columns (Player/Team/New?/2025
+     PPG) and the projected-2026/consensus-blend columns that follow -
+     picked up by both the header th and every body td in that column (see
+     nonFrozenCellHtml) so the rule runs unbroken down the whole table. */
+  .col-divider { border-left: 2px solid var(--border); }
+  thead th.col-divider { padding-left: 12px; }
+  tbody td.col-divider { padding-left: 12px; }
+  .col-note {
+    display: block;
+    font-size: 8.5px;
+    font-weight: 500;
+    text-transform: none;
+    letter-spacing: 0;
+    color: var(--ink-faint);
+    opacity: 0.85;
+    margin-top: 1px;
+  }
+
+  tbody tr.row {
+    border-bottom: 1px solid var(--border-soft);
+    cursor: pointer;
+  }
+  tbody tr.row:hover { background: var(--surface-alt); }
+  tbody tr.row.expanded { background: var(--surface-alt); }
+  td { padding: 9px 10px; font-size: 13.5px; vertical-align: middle; overflow: hidden; text-overflow: ellipsis; }
+  td.num { text-align: right; }
+  td.rank { color: var(--ink-faint); font-size: 12.5px; }
+
+  /* Frozen identity columns (checkbox, #, player, team) stay put while
+     scrolling horizontally through however many source columns end up to
+     the right - the whole point being that "who is this row" never
+     scrolls out of view, however many sources get added later. left:
+     offsets are relative to .tbody-shell (body) / .thead-shell (header) -
+     each is its own sticky containing block since it has overflow set,
+     which is exactly why the split-table approach is needed: nothing
+     about the PAGE'S OWN scroll (vertical) is affected by these. */
+  .frozen { position: sticky; z-index: 2; background: var(--bg); }
+  thead th.frozen { z-index: 4; }
+  tbody td.frozen { background: var(--surface); }
+  tbody tr.row:hover td.frozen { background: var(--surface-alt); }
+  tbody tr.row.expanded td.frozen { background: var(--surface-alt); }
+  th.frozen-0, td.frozen-0 { left: 0; width: 34px; }
+  th.frozen-1, td.frozen-1 { left: 34px; width: 46px; }
+  th.frozen-2, td.frozen-2 { left: 80px; width: 200px; }
+  th.frozen-3, td.frozen-3 { left: 280px; width: 90px; box-shadow: 2px 0 6px -3px rgba(0,0,0,0.25); }
+
+  .name-cell { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .player-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1 1 auto; min-width: 0; }
+  .badge {
+    font-size: 9.5px;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    padding: 1px 5px;
+    border-radius: 4px;
+    line-height: 1.5;
+  }
+  .badge.rookie { background: var(--accent-soft); color: var(--accent); }
+  .badge.warn { background: var(--warn-soft); color: var(--warn); }
+
+  .pos-chip {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 5px;
+    color: #fff;
+    letter-spacing: 0.02em;
+  }
+  .pos-chip.QB { background: var(--qb); }
+  .pos-chip.RB { background: var(--rb); }
+  .pos-chip.WR { background: var(--wr); }
+  .pos-chip.TE { background: var(--te); }
+  .pos-chip.K { background: var(--k); }
+  .pos-chip.DST { background: var(--dst); }
+
+  .team-code { color: var(--ink-soft); font-size: 12.5px; }
+
+  .vbd-val { font-weight: 700; }
+  .vbd-val.neg { color: var(--ink-faint); font-weight: 500; }
+
+  /* Position-scarcity banner - always visible (not part of the collapsible
+     filters row), since it's compact and stays relevant no matter which
+     view/scoring you're actually drafting from. Recomputed on every
+     render() from the live drafted set, same as everything else. */
+  .scarcity-bar { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+  .scarcity-pill {
+    display: inline-flex; align-items: center; gap: 5px;
+    font-size: 11.5px; font-weight: 600;
+    padding: 3px 8px 3px 3px; border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--ink-soft);
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+  }
+  .scarcity-pill .pos-chip { font-size: 9.5px; padding: 1px 5px; }
+  .scarcity-pill.warn { border-color: var(--accent); color: var(--accent); }
+  .scarcity-pill.crit { border-color: var(--warn); color: var(--warn); background: var(--warn-soft); }
+
+  tr.detail-row td {
+    padding: 0;
+  }
+  .detail {
+    background: var(--surface-raise);
+    border-bottom: 1px solid var(--border);
+    padding: 16px 18px 20px;
+  }
+
+  .detail h4 {
+    font-size: 10.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    color: var(--ink-faint);
+    margin: 0 0 8px;
+    font-weight: 700;
+  }
+  .override-banner {
+    background: var(--warn-soft);
+    color: var(--warn);
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 12.5px;
+    line-height: 1.5;
+    margin-bottom: 14px;
+    grid-column: 1 / -1;
+  }
+  .quote {
+    font-size: 13px;
+    line-height: 1.55;
+    padding: 9px 0;
+    border-top: 1px solid var(--border-soft);
+  }
+  .quote:first-of-type { border-top: none; padding-top: 0; }
+  .quote .meta { color: var(--ink-faint); font-size: 11px; margin-bottom: 3px; letter-spacing: 0.01em; }
+  .no-data { color: var(--ink-faint); font-size: 12.5px; font-style: italic; }
+
+  .rel-row { display: flex; align-items: center; gap: 10px; margin-bottom: 9px; font-size: 12px; }
+  .rel-label { width: 108px; flex-shrink: 0; color: var(--ink-soft); }
+  .rel-bar-track { flex: 1; height: 6px; border-radius: 3px; background: var(--border-soft); overflow: hidden; }
+  .rel-bar-fill { height: 100%; border-radius: 3px; background: var(--accent); }
+  .rel-val { width: 34px; text-align: right; color: var(--ink-faint); flex-shrink: 0; }
+
+  .sim-block { margin-top: 4px; }
+  /* A real box-and-whisker plot (p10-p25-median-p75-p90), not a single
+     point on a line - two whisker segments (p10-p25, p75-p90) meeting a
+     filled IQR box (p25-p75) with a median tick inside. All positions are
+     percentages of the p10-p90 span, computed once in JS (see boxplotHtml)
+     and passed in as inline left/width styles - the CSS here only owns
+     the visual shape, not the layout math. */
+  .boxplot { position: relative; height: 28px; margin: 12px 6px 8px; }
+  .bp-whisker { position: absolute; top: 13px; height: 2px; background: var(--ink-faint); }
+  .bp-cap { position: absolute; top: 7px; width: 2px; height: 14px; background: var(--ink-faint); transform: translateX(-1px); }
+  .bp-box { position: absolute; top: 3px; height: 22px; background: var(--accent-soft); border: 1.5px solid var(--accent); border-radius: 3px; box-sizing: border-box; }
+  .bp-median { position: absolute; top: 3px; width: 2px; height: 22px; background: var(--accent); transform: translateX(-1px); }
+  .sim-labels { display: flex; justify-content: space-between; font-size: 10.5px; color: var(--ink-faint); }
+  .sim-labels b { color: var(--ink-soft); font-weight: 600; }
+  .prob-pair { display: flex; gap: 18px; margin-top: 10px; }
+  .prob { font-size: 12px; }
+  .prob b { display: block; font-size: 17px; font-family: "IBM Plex Mono", monospace; }
+  .prob.bust b { color: var(--warn); }
+  .prob.boom b { color: var(--good); }
+
+  footer {
+    max-width: 1180px; margin: 30px auto 0; padding: 0 20px;
+    font-size: 11.5px; color: var(--ink-faint); line-height: 1.6;
+  }
+
+  ::selection { background: var(--accent-soft); }
+  a { color: var(--accent); }
+</style>
+
+<nav class="site-nav">
+  <div class="site-nav-inner">
+    <span class="site-brand">&#127944; FF Command Center</span>
+    <div class="page-tabs" id="pageTabs">
+      <button data-page="draft">Draft Board</button>
+      <button data-page="weekly" class="active">Weekly Rankings</button>
+    </div>
+  </div>
+</nav>
+
+<div class="page" id="page-draft" hidden>
+  <header class="masthead">
+    <div class="masthead-inner">
+      <div class="last-updated">Last updated <span id="lastUpdated">&mdash;</span></div>
+      <div class="title-row">
+        <h1>2026 Draft Board</h1>
+        <span class="subtitle"><span id="rankMethodLabel">VBD-ranked</span> &middot; <span class="updated" id="playerCount">740 players</span></span>
+        <button class="filters-toggle" id="filtersToggle" aria-expanded="true">Filters <span class="chevron">&#9662;</span></button>
+      </div>
+      <div class="scarcity-bar" id="scarcityBar"></div>
+      <div class="controls" id="controls">
+        <div class="view-toggle" id="viewToggle">
+          <button data-view="model">Our Board</button>
+          <button data-view="consensus" class="active">Consensus</button>
+        </div>
+        <div class="search-wrap">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+          <input type="search" id="search" placeholder="Search player or team&hellip;" autocomplete="off">
+        </div>
+        <div class="scoring-toggle" id="scoringToggle">
+          <button data-scoring="half_ppr" class="active">Half PPR</button>
+          <button data-scoring="ppr">Full PPR</button>
+        </div>
+        <div class="chip-group" id="posFilters">
+          <span class="chip active" data-pos="ALL">ALL</span>
+          <span class="chip pos-QB" data-pos="QB">QB</span>
+          <span class="chip pos-RB" data-pos="RB">RB</span>
+          <span class="chip pos-WR" data-pos="WR">WR</span>
+          <span class="chip pos-TE" data-pos="TE">TE</span>
+          <span class="chip pos-K" data-pos="K">K</span>
+          <span class="chip pos-DST" data-pos="DST">DST</span>
+        </div>
+        <button class="drafted-toggle" id="draftedToggle"><b id="draftedCount">0</b> drafted <span id="draftedToggleLabel">&middot; hidden</span></button>
+        <button class="clear-drafted" id="clearDraftedBtn" hidden>Clear all</button>
+      </div>
+      <div class="count-line" id="countLine"></div>
+    </div>
+  </header>
+
+  <div class="table-wrap">
+    <div class="thead-shell">
+      <table id="head-table" class="split-table"><thead id="thead"></thead></table>
+    </div>
+    <div class="tbody-shell">
+      <table id="board-table" class="split-table"><tbody id="tbody"></tbody></table>
+    </div>
+  </div>
+
+  <footer>
+    Half-PPR / full-PPR projections from this project's draft-rankings model &mdash; ppg&times;games durability
+    estimate, VBD vs. a 12-team 1QB/2RB/2WR/1TE/1FLEX replacement level.<br>
+    <b>Consensus</b> view blends 10 sources into one Consensus rank &mdash; this board's own model plus 9
+    trusted external sources (Dataroma, Scott Barrett, John Hansen, Joel Smyth, Hayden Winks, Jeff Bell,
+    Sigmund Bloom, Josh Norris, The Coachspeak Index). "Src" shows how many of the 10 ranked that player.<br>
+    <b>2025 PPG</b> is real, actual production last season &mdash; the divider marks where projected/consensus
+    columns begin. <b>New?</b> flags a rookie or a real 2026 team change (hover for which). <b>2026 VBD</b> in
+    this view is this board's own pre-draft VBD, shown as fixed reference alongside the external
+    rankings &mdash; unlike the Our Board view's VBD column, it does not update live as you draft.
+    <b>P90</b> is the simulated season's 90th-percentile total points (10,000 Monte Carlo draws) &mdash;
+    a real ceiling read, not the point estimate.<br>
+    <b>K</b>/<b>DST</b> filters show kicker and defense consensus rankings (Bell/Bloom/Winks/Norris only &mdash;
+    this project's own model doesn't project kickers or defenses).<br>
+    Check a box to mark a player drafted &mdash; drafted players drop off the list; use the "drafted" toggle to
+    bring them back, or "Clear all" (click twice to confirm) to reset everything. Stored only in your own browser.<br>
+
+    <b>VBD is live</b> &mdash; the replacement-level baseline recomputes as you check off drafted players, so a
+    real run on a position raises the bar for who's left there. The pills under the title track how many
+    startable players remain at each position before hitting replacement level.<br>
+    Click any row for a simulated season range and boom/bust probability.
+  </footer>
+</div>
+
+<div class="page" id="page-weekly">
+  <header class="masthead">
+    <div class="masthead-inner">
+      <div class="last-updated">Locked <span id="weeklyLockedAt">&mdash;</span></div>
+      <div class="title-row">
+        <h1>Weekly Rankings</h1>
+        <span class="subtitle"><span id="weeklyPlayerCount">&mdash; players</span></span>
+        <button class="filters-toggle" id="weeklyFiltersToggle" aria-expanded="true">Filters <span class="chevron">&#9662;</span></button>
+      </div>
+      <div class="controls" id="weeklyControls">
+        <div class="week-select" id="weekSelect"></div>
+        <div class="search-wrap">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+          <input type="search" id="weeklySearch" placeholder="Search player or team&hellip;" autocomplete="off">
+        </div>
+        <div class="scoring-toggle" id="weeklyScoringToggle">
+          <button data-scoring="half_ppr" class="active">Half PPR</button>
+          <button data-scoring="ppr">Full PPR</button>
+        </div>
+        <div class="chip-group" id="weeklyPosFilters">
+          <span class="chip active" data-pos="ALL">ALL</span>
+          <span class="chip pos-QB" data-pos="QB">QB</span>
+          <span class="chip pos-RB" data-pos="RB">RB</span>
+          <span class="chip pos-WR" data-pos="WR">WR</span>
+          <span class="chip pos-TE" data-pos="TE">TE</span>
+        </div>
+      </div>
+      <div class="count-line" id="weeklyCountLine"></div>
+    </div>
+  </header>
+
+  <div class="table-wrap">
+    <div class="thead-shell">
+      <table id="weekly-head-table" class="split-table"><thead id="weeklyThead"></thead></table>
+    </div>
+    <div class="tbody-shell">
+      <table id="weekly-board-table" class="split-table"><tbody id="weeklyTbody"></tbody></table>
+    </div>
+  </div>
+
+  <footer>
+    Opponent-adjusted weekly point projections &mdash; <code>ppg_pred &times; matchup_factor</code>, zeroed
+    for a bye week or a real, confirmed "not playing this game" status (Out/IR/a manual override). This
+    redistributes the season model's own already-validated rate across the real schedule (weighting each
+    week by how tough that specific opponent is at the player's position, vs. league average) - it is NOT a
+    separately re-fit weekly model that reacts to in-season form.<br>
+    <b>Matchup factor</b> above 1.0 means an easier-than-average matchup that week (weaker opposing defense at
+    that position); below 1.0 means tougher.<br>
+    <b>Locked before kickoff</b> &mdash; each week's numbers are a real, point-in-time snapshot saved before
+    that week's games were played (see <code>scripts/build_weekly_projections.py</code>), specifically so a
+    later week's hindsight - in-game injuries, post-game depth-chart moves - can never leak backward into an
+    earlier week's projection.<br>
+    Click any row for a simulated week range (10,000 Monte Carlo draws from real historical single-week
+    prediction errors, by position) and bust/boom probability.<br><br>
+    <b>This week's lock note:</b> <span id="weekNote"></span>
+  </footer>
+</div>
+
+<!-- Template for the published "2026 Draft Board" page, saved without its data because the
+     consensus ranks are blended from licensed sources and this repo is public.
+     To rebuild the page, replace the JSON in the board-data script below with the contents of
+     output/draft_rankings/board_data.json (made by scripts/build_board_artifact_data.py). -->
+<script id="board-data" type="application/json">{"half_ppr": [], "ppr": []}</script>
+<script>
+(function () {
+  var raw = JSON.parse(document.getElementById('board-data').textContent);
+  ['half_ppr', 'ppr'].forEach(function (fmt) {
+    (raw[fmt] || []).forEach(function (r) {
+      r.is_new_situation = !!(r.is_rookie || r.team_changed);
+      // A frozen snapshot of the pre-draft VBD, taken once here before
+      // applyLiveVbd() ever runs (see that function - it mutates r.vbd in
+      // place on every render for "Our Board"'s own live-recompute
+      // feature). The Consensus view's "2026 VBD" column is deliberately
+      // READ-ONLY/static (shown alongside external rankings as fixed
+      // context, not something that should shift as you draft), so it
+      // reads this separate field instead of the live-mutated r.vbd.
+      r.vbd_static = r.vbd;
+    });
+  });
+  // Reflects when the embedded data was last regenerated (see
+  // build_board_artifact_data.py), not when the page was last published -
+  // those can differ (a CSS/layout-only republish doesn't touch this).
+  // Doesn't depend on scoring/view state, so it's set once here rather
+  // than inside render().
+  if (raw.generated_at) { document.getElementById('lastUpdated').textContent = raw.generated_at; }
+  // Defaults to the Consensus view/sort (per the user's explicit request,
+  // 2026-09-02) - the HTML markup's own "active" class on the view-toggle
+  // buttons (see the header above) is set to match, so the two don't drift
+  // apart on first paint.
+  var state = { scoring: 'half_ppr', view: 'consensus', pos: 'ALL', query: '', sortKey: 'consensus_overall_rank', sortDir: 1, expanded: null, showDrafted: false };
+
+  var VIEWS = {
+    model: { sortKey: 'vbd', sortDir: -1, label: 'VBD-ranked' },
+    consensus: { sortKey: 'consensus_overall_rank', sortDir: 1, label: 'Consensus-ranked (10 sources)' }
+  };
+  // Ranks (lower = better) default to ascending on first click; points/VBD-
+  // style metrics (higher = better) default to descending - matches the
+  // pre-existing player_display_name/team special case below.
+  var ASCENDING_DEFAULT = {
+    player_display_name: true, team: true, consensus_overall_rank: true
+  };
+  // The thead's own innerHTML is fully rebuilt from this on every render()
+  // (see theadHtml below) rather than kept as static markup for 2 views -
+  // keeps 'sorted'/arrow state trivially correct, since it's regenerated
+  // from `state` fresh each time instead of hand-toggled. Every column now
+  // ALSO carries an explicit px `width` - required because the header and
+  // body live in two SEPARATE <table> elements (see .thead-shell/.tbody-
+  // shell in the CSS) that must render identical column widths to stay
+  // visually aligned; table-layout:fixed only guarantees that if both
+  // tables get the exact same width on every matching column, which this
+  // shared config makes automatic rather than something to keep in sync
+  // by hand in two places.
+  // 'note' renders a small "actual" sub-label under the 2025 PPG header,
+  // and 'divider' draws a vertical rule on the LEFT of the column right
+  // after it - together these make the real-2025-vs-projected-2026 split
+  // visible in the header itself, not just implied by column order.
+  var COLUMNS = {
+    model: [
+      { sort: 'rank', label: '#', cls: 'rank-col', width: 46 },
+      { sort: 'player_display_name', label: 'Player', width: 200 },
+      { sort: 'team', label: 'Team', width: 90 },
+      { sort: 'is_new_situation', label: 'New?', cls: 'center', width: 46 },
+      { sort: 'prev_ppg', label: '2025 PPG', note: 'actual', num: true, width: 95 },
+      { sort: 'games_est', label: 'Games', num: true, width: 90, divider: true },
+      { sort: 'total_points_pred', label: 'Total', num: true, width: 100 },
+      { sort: 'vbd', label: 'VBD', note: 'live', num: true, width: 90 }
+    ],
+    consensus: [
+      { sort: 'rank', label: '#', cls: 'rank-col', width: 46 },
+      { sort: 'player_display_name', label: 'Player', width: 200 },
+      { sort: 'team', label: 'Team', width: 90 },
+      { sort: 'is_new_situation', label: 'New?', cls: 'center', width: 46 },
+      { sort: 'prev_ppg', label: '2025 PPG', note: 'actual', num: true, width: 95 },
+      { sort: 'vbd_static', label: '2026 VBD', num: true, width: 90, divider: true },
+      { sort: 'sim_p90', label: 'P90', note: 'sim', num: true, width: 80 },
+      { sort: 'consensus_overall_rank', label: 'Consensus', num: true, width: 110 },
+      { sort: 'n_sources', label: 'Src', num: true, width: 60 }
+    ]
+  };
+
+  var tbody = document.getElementById('tbody');
+  var thead = document.getElementById('thead');
+  var countLine = document.getElementById('countLine');
+  var playerCount = document.getElementById('playerCount');
+  var rankMethodLabel = document.getElementById('rankMethodLabel');
+  var headTable = document.getElementById('head-table');
+  var boardTable = document.getElementById('board-table');
+  var draftedToggle = document.getElementById('draftedToggle');
+  var draftedCountEl = document.getElementById('draftedCount');
+  var draftedToggleLabel = document.getElementById('draftedToggleLabel');
+
+  // Shared by both pages' table pairs (draft board AND weekly rankings) -
+  // keeps a (JS-driven, no visible scrollbar of its own) header shell's
+  // horizontal position mirrored to its body shell's REAL horizontal
+  // scroll (what makes the split-table approach look like one table), and
+  // forwards vertical-dominant wheel gestures to the page manually. A real,
+  // confirmed-in-testing browser behavior (not theoretical): an element
+  // with overflow-x:auto that GENUINELY has horizontal overflow (i.e.
+  // whenever there are enough columns to need it) swallows a plain
+  // vertical mouse-wheel gesture entirely - overflow-y:hidden stops it
+  // from clipping/scrolling internally, but does NOT stop it from
+  // capturing the wheel event, so the page below simply fails to scroll
+  // at all whenever the cursor happens to be over the table (i.e. most of
+  // the page). Extracted into a function once a second page needed the
+  // exact same wiring, rather than duplicating it by hand a second time.
+  function wireSplitScroll(theadShellEl, tbodyShellEl) {
+    tbodyShellEl.addEventListener('scroll', function () {
+      theadShellEl.scrollLeft = tbodyShellEl.scrollLeft;
+    });
+    tbodyShellEl.addEventListener('wheel', function (e) {
+      if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+        e.preventDefault();
+        window.scrollBy(0, e.deltaY);
+      }
+    }, { passive: false });
+  }
+
+  var draftPage = document.getElementById('page-draft');
+  var weeklyPage = document.getElementById('page-weekly');
+  var theadShell = draftPage.querySelector('.thead-shell');
+  var tbodyShell = draftPage.querySelector('.tbody-shell');
+  wireSplitScroll(theadShell, tbodyShell);
+
+  var weeklyTheadShell = weeklyPage.querySelector('.thead-shell');
+  var weeklyTbodyShell = weeklyPage.querySelector('.tbody-shell');
+  wireSplitScroll(weeklyTheadShell, weeklyTbodyShell);
+
+  var DRAFTED_KEY = 'ff-draft-board-drafted-v1';
+  var drafted = (function () {
+    try {
+      var s = localStorage.getItem(DRAFTED_KEY);
+      return s ? new Set(JSON.parse(s)) : new Set();
+    } catch (e) { return new Set(); }
+  })();
+  function saveDrafted() {
+    try { localStorage.setItem(DRAFTED_KEY, JSON.stringify(Array.from(drafted))); } catch (e) {}
+  }
+
+  // A handful of players (the already-documented 2026 UDFA-rookie gsis_id
+  // gap - see CLAUDE.md) have player_id === null. Falling back to '' for
+  // ALL of them would collapse every one of those distinct players onto the
+  // same identity key, so a single checkbox/expand click would silently
+  // affect every other null-id player too - fall back to the display name
+  // instead, which is unique across this specific small population even
+  // though it isn't a guaranteed-unique key in general.
+  function rowKey(r) {
+    return r.player_id || r.player_display_name;
+  }
+
+  // Live VBD: as players get drafted (tracked via the same `drafted` Set
+  // above), replacement level shifts - real draft-day VBD/VONA tools
+  // recompute the replacement baseline against who's actually still on the
+  // board, not a frozen pre-draft snapshot. `raw.replacement[scoring][pos]`
+  // (see build_board_artifact_data.py) gives the ORIGINAL static
+  // replacement_points/replacement_rank pair - replacement_rank (N) is
+  // "how many players deep does league-wide demand run at this position"
+  // (e.g. RB30 in a standard 12-team league).
+  //
+  // Definition used here: the live baseline is always the Nth-best player
+  // AMONG WHOEVER IS STILL UNDRAFTED, N held fixed (not reduced by how many
+  // are already gone). An earlier version reduced N by the drafted count at
+  // that position (a "remaining demand" framing) - mathematically tidy, but
+  // it produces the WRONG-feeling direction: drafting a bench-tier player
+  // left the baseline UNCHANGED, and drafting anyone above the line left it
+  // unchanged too, only shifting when a player AT-OR-BELOW the line was
+  // drafted, and even then it made remaining players' VBD SHRINK, not grow
+  // - caught by the test suite expecting the opposite (a real positional
+  // run should make what's left look scarcer/more valuable, not less).
+  // This fixed-N version matches that intuition directly: pulling the
+  // Nth-best player from a shrinking pool of undrafted players naturally
+  // reaches further down the original list as the position empties out, so
+  // the baseline gets WORSE (lower) and everyone else's VBD rises - and it
+  // does so for ANY player drafted at or above the current line (not just
+  // ones near the boundary), since removing them shifts every remaining
+  // rank below them up by one slot. Drafting someone already well below
+  // replacement (deep bench, irrelevant to this position's real demand)
+  // correctly leaves the baseline untouched, since nothing shifts above the
+  // Nth slot when the removed player was already below it.
+  var SKILL_POSITIONS = ['QB', 'RB', 'WR', 'TE'];
+  var REPLACEMENT = raw.replacement || {};
+
+  function draftedCountAt(pos) {
+    var n = 0;
+    raw[state.scoring].forEach(function (r) {
+      if (r.position === pos && drafted.has(rowKey(r))) n++;
+    });
+    return n;
+  }
+
+  function liveReplacementPoints(pos) {
+    var cfg = (REPLACEMENT[state.scoring] || {})[pos];
+    if (!cfg) return null;
+    var pool = raw[state.scoring].filter(function (r) {
+      return r.position === pos && !drafted.has(rowKey(r)) &&
+        r.total_points_pred !== null && r.total_points_pred !== undefined;
+    }).sort(function (a, b) { return b.total_points_pred - a.total_points_pred; });
+    if (!pool.length) return cfg.points;
+    var idx = Math.min(cfg.rank - 1, pool.length - 1);
+    return pool[idx].total_points_pred;
+  }
+
+  // Overwrites r.vbd in place on every render (see render() below) rather
+  // than introducing a parallel field - it's a full, deterministic
+  // recompute from total_points_pred each time (not an incremental delta
+  // applied on top of the previous value), so repeated calls stay correct
+  // regardless of how the drafted set has changed between renders. K/DST
+  // rows (no total_points_pred) and the drafted=0 starting state (where
+  // this exactly reproduces the original static VBD) both fall through
+  // unchanged.
+  function applyLiveVbd() {
+    SKILL_POSITIONS.forEach(function (pos) {
+      var rp = liveReplacementPoints(pos);
+      if (rp === null) return;
+      raw[state.scoring].forEach(function (r) {
+        if (r.position === pos && r.total_points_pred !== null && r.total_points_pred !== undefined) {
+          r.vbd = Math.round((r.total_points_pred - rp) * 100) / 100;
+        }
+      });
+    });
+  }
+
+  var SCARCITY_LEVELS = { crit: 3, warn: 8 };
+  function renderScarcity() {
+    var el = document.getElementById('scarcityBar');
+    var html = '';
+    SKILL_POSITIONS.forEach(function (pos) {
+      var cfg = (REPLACEMENT[state.scoring] || {})[pos];
+      if (!cfg) return;
+      var remaining = Math.max(cfg.rank - draftedCountAt(pos), 0);
+      var level = remaining <= SCARCITY_LEVELS.crit ? 'crit' : remaining <= SCARCITY_LEVELS.warn ? 'warn' : '';
+      html += '<span class="scarcity-pill' + (level ? ' ' + level : '') + '">' +
+        '<span class="pos-chip ' + pos + '">' + pos + '</span>' + remaining + '/' + cfg.rank + '</span>';
+    });
+    el.innerHTML = html;
+  }
+
+  function fmt(v, digits) {
+    if (v === null || v === undefined) return '&mdash;';
+    return v.toFixed(digits === undefined ? 1 : digits);
+  }
+  function esc(s) {
+    var d = document.createElement('div');
+    d.textContent = s == null ? '' : s;
+    return d.innerHTML;
+  }
+
+  function currentRows() {
+    var rows = raw[state.scoring];
+    // Position + sort determine the STATIC "#" - assigned here, BEFORE the
+    // search and drafted-hide filters run below, so searching for a player
+    // or drafting one doesn't renumber everyone else still in the ranked
+    // pool. Switching position/sort/view still renumbers (the ranked pool
+    // itself changes) - only search and the drafted checkbox don't.
+    var ranked = rows.filter(function (r) {
+      if (state.pos !== 'ALL' && r.position !== state.pos) return false;
+      return true;
+    });
+    var key = state.sortKey, dir = state.sortDir;
+    ranked.sort(function (a, b) {
+      var av = a[key], bv = b[key];
+      var aNull = (av === null || av === undefined || av === '');
+      var bNull = (bv === null || bv === undefined || bv === '');
+      // Unranked-by-that-source players always sink to the bottom, no
+      // matter which way the column is currently sorted - a missing rank
+      // isn't "best" (ascending) or "worst-but-still-a-real-value"
+      // (descending), it's just unknown, so it shouldn't flip position
+      // when a user clicks a header a second time to reverse direction.
+      if (aNull && bNull) return 0;
+      if (aNull) return 1;
+      if (bNull) return -1;
+      if (typeof av === 'string') { av = av.toLowerCase(); bv = bv.toLowerCase(); }
+      if (av < bv) return -1 * dir;
+      if (av > bv) return 1 * dir;
+      return 0;
+    });
+    ranked.forEach(function (r, i) { r._rank = i + 1; });
+    var visible = ranked;
+    var q = state.query.trim().toLowerCase();
+    if (q) {
+      visible = visible.filter(function (r) {
+        return (r.player_display_name || '').toLowerCase().indexOf(q) > -1 ||
+               (r.team || '').toLowerCase().indexOf(q) > -1;
+      });
+    }
+    if (!state.showDrafted) {
+      visible = visible.filter(function (r) { return !drafted.has(rowKey(r)); });
+    }
+    return visible;
+  }
+
+  function detailHtml(r) {
+    var html = '';
+    if (r.manual_override_note) {
+      html += '<div class="override-banner">&#9888; ' + esc(r.manual_override_note) + '</div>';
+    }
+
+    if (r.sim_p10 !== null && r.sim_p10 !== undefined) {
+      html += '<div class="sim-block"><h4>Simulated season range</h4>' +
+        boxplotHtml(r) +
+        '<div class="prob-pair">' +
+        '<div class="prob bust">Bust prob<b>' + Math.round((r.sim_bust_prob || 0) * 100) + '%</b></div>' +
+        '<div class="prob boom">Boom prob<b>' + Math.round((r.sim_boom_prob || 0) * 100) + '%</b></div>' +
+        '<div class="prob">Full-season prob<b>' + Math.round((r.sim_full_season_prob || 0) * 100) + '%</b></div>' +
+        '</div></div>';
+    }
+    return html;
+  }
+
+  // Real box-and-whisker plot from the Monte Carlo simulation's 5 real
+  // percentiles (10000 draws per player - see season.simulate_season_
+  // outcomes) - not a single point on a line. Two whisker segments
+  // (p10-p25, p75-p90) meet a filled box spanning the IQR (p25-p75), with
+  // a median tick inside. All five values fall back to sim_median/sim_p10/
+  // sim_p90 if a percentile is ever missing (older cached data, or a
+  // degenerate all-zero draw), so this never renders a broken/negative-
+  // width box even against stale data.
+  function boxplotHtml(r) {
+    var p10 = r.sim_p10, p90 = r.sim_p90;
+    var p25 = (r.sim_p25 === null || r.sim_p25 === undefined) ? p10 : r.sim_p25;
+    var p75 = (r.sim_p75 === null || r.sim_p75 === undefined) ? p90 : r.sim_p75;
+    var med = r.sim_median;
+    var span = Math.max(p90 - p10, 1);
+    var pct = function (v) { return ((v - p10) / span) * 100; };
+    var p25Pct = pct(p25), p75Pct = pct(p75), medPct = pct(med);
+    return '<div class="boxplot">' +
+      '<div class="bp-whisker" style="left:0%;width:' + p25Pct + '%"></div>' +
+      '<div class="bp-whisker" style="left:' + p75Pct + '%;width:' + (100 - p75Pct) + '%"></div>' +
+      '<div class="bp-cap" style="left:0%"></div>' +
+      '<div class="bp-cap" style="left:100%"></div>' +
+      '<div class="bp-box" style="left:' + p25Pct + '%;width:' + (p75Pct - p25Pct) + '%" title="p25-p75: ' + fmt(p25, 0) + '-' + fmt(p75, 0) + '"></div>' +
+      '<div class="bp-median" style="left:' + medPct + '%" title="Median ' + fmt(med, 0) + '"></div>' +
+      '</div>' +
+      '<div class="sim-labels">' +
+      '<span>p10<br><b>' + fmt(p10, 0) + '</b></span>' +
+      '<span>p25<br><b>' + fmt(p25, 0) + '</b></span>' +
+      '<span>median<br><b>' + fmt(med, 0) + '</b></span>' +
+      '<span>p75<br><b>' + fmt(p75, 0) + '</b></span>' +
+      '<span>p90<br><b>' + fmt(p90, 0) + '</b></span>' +
+      '</div>';
+  }
+
+  // cols[0..2] are always rank/player/team (both COLUMNS.model and
+  // COLUMNS.consensus start with the same 3) - these are the frozen
+  // identity columns (frozen-1/2/3; the checkbox is frozen-0), always kept
+  // visible regardless of how many source columns get added after them.
+  var FROZEN_CLASS_BY_INDEX = ['frozen frozen-1', 'frozen frozen-2', 'frozen frozen-3'];
+
+  function theadHtml(cols) {
+    var html = '<tr><th class="draft-col frozen frozen-0"></th>';
+    cols.forEach(function (c, i) {
+      var classes = [];
+      if (c.cls) classes.push(c.cls);
+      if (c.num) classes.push('num');
+      var isFrozen = !!FROZEN_CLASS_BY_INDEX[i];
+      if (isFrozen) classes.push(FROZEN_CLASS_BY_INDEX[i]);
+      if (c.divider) classes.push('col-divider');
+      var sorted = state.sortKey === c.sort;
+      if (sorted) classes.push('sorted');
+      var classAttr = classes.length ? ' class="' + classes.join(' ') + '"' : '';
+      // Frozen columns already get their width from the .frozen-N CSS rules
+      // (shared with the body table) - only non-frozen columns need an
+      // inline width here, since they have no such shared class.
+      var styleAttr = isFrozen ? '' : ' style="width:' + c.width + 'px"';
+      var arrow = c.sort === 'rank' ? '' :
+        '<span class="arrow">' + (sorted && state.sortDir === 1 ? '&#9650;' : '&#9660;') + '</span>';
+      var noteHtml = c.note ? '<br><span class="col-note">' + c.note + '</span>' : '';
+      html += '<th data-sort="' + c.sort + '"' + classAttr + styleAttr + '>' + c.label + noteHtml + arrow + '</th>';
+    });
+    return html + '</tr>';
+  }
+
+  function draftCheckboxCell(r) {
+    var checked = drafted.has(rowKey(r)) ? ' checked' : '';
+    return '<td class="draft-col frozen frozen-0"><input type="checkbox" class="draft-check" data-id="' + esc(rowKey(r)) + '"' + checked + '></td>';
+  }
+
+  // Renders one non-frozen <td> for a given row/column, keyed on the
+  // column's own `sort` field - replaces an earlier scheme that indexed
+  // into `cols` by hardcoded position (w3/w4/w5/w6), which broke the
+  // instant model and consensus stopped sharing the same non-frozen column
+  // COUNT (a real bug, caught by the jsdom suite, not shipped broken).
+  // This can't go out of bounds the same way: an unrecognized sort key
+  // just falls through to the default case instead of throwing.
+  function nonFrozenCellHtml(r, col) {
+    var style = ' style="width:' + col.width + 'px"';
+    // Divider column (marks the start of the projected/consensus block,
+    // right after 2025 PPG - see COLUMNS) gets a left rule on its <td> too,
+    // matching the header's own col-divider so the line runs unbroken down
+    // the whole table, not just across the header row.
+    var d = col.divider ? ' col-divider' : '';
+    switch (col.sort) {
+      case 'is_new_situation':
+        var label = r.is_rookie ? 'Rookie' : (r.team_changed ? 'New team' : '');
+        return '<td class="center new-col' + d + '"' + style + '>' +
+          (r.is_new_situation ? '<span class="new-badge" title="' + label + '">&#10003;</span>' : '') + '</td>';
+      case 'prev_ppg':
+        return '<td class="num tabular' + d + '"' + style + '>' + fmt(r.prev_ppg) + '</td>';
+      case 'games_est':
+        return '<td class="num tabular' + d + '"' + style + '>' + fmt(r.games_est) + '</td>';
+      case 'total_points_pred':
+        return '<td class="num tabular' + d + '"' + style + '>' + fmt(r.total_points_pred) + '</td>';
+      case 'vbd':
+        var vbdClass = 'vbd-val' + (r.vbd < 0 ? ' neg' : '');
+        return '<td class="num tabular' + d + '"' + style + '><span class="' + vbdClass + '">' + fmt(r.vbd) + '</span></td>';
+      case 'vbd_static':
+        var vbdStaticClass = 'vbd-val' + (r.vbd_static !== null && r.vbd_static !== undefined && r.vbd_static < 0 ? ' neg' : '');
+        return '<td class="num tabular' + d + '"' + style + '><span class="' + vbdStaticClass + '">' + fmt(r.vbd_static) + '</span></td>';
+      case 'sim_p90':
+        return '<td class="num tabular' + d + '"' + style + '>' + fmt(r.sim_p90, 0) + '</td>';
+      case 'consensus_overall_rank':
+        return '<td class="num tabular' + d + '"' + style + '><b>' + fmt(r.consensus_overall_rank, 1) + '</b></td>';
+      case 'n_sources':
+        return '<td class="num tabular' + d + '"' + style + '>' +
+          (r.n_sources === null || r.n_sources === undefined ? '&mdash;' : Math.round(r.n_sources)) + '</td>';
+      default:
+        return '<td' + style + '>&mdash;</td>';
+    }
+  }
+
+  function render() {
+    applyLiveVbd();
+    renderScarcity();
+    var isConsensus = state.view === 'consensus';
+    var cols = COLUMNS[state.view];
+    thead.innerHTML = theadHtml(cols);
+    headTable.classList.toggle('consensus-mode', isConsensus);
+    boardTable.classList.toggle('consensus-mode', isConsensus);
+    rankMethodLabel.textContent = VIEWS[state.view].label;
+
+    draftedCountEl.textContent = drafted.size;
+    document.getElementById('clearDraftedBtn').hidden = drafted.size === 0;
+    draftedToggle.classList.toggle('showing', state.showDrafted);
+    draftedToggleLabel.textContent = state.showDrafted ? '· showing' : '· hidden';
+
+    var rows = currentRows();
+    countLine.textContent = 'Showing ' + rows.length + ' of ' + raw[state.scoring].length;
+    playerCount.textContent = raw[state.scoring].length + ' players';
+
+    var colspan = cols.length + 1;
+    var html = '';
+    rows.forEach(function (r, i) {
+      var key = rowKey(r);
+      var expanded = state.expanded === key;
+      var isDrafted = drafted.has(key);
+      html += '<tr class="row' + (expanded ? ' expanded' : '') + (isDrafted ? ' drafted' : '') + '" data-id="' + esc(key) + '">';
+      html += draftCheckboxCell(r);
+      html += '<td class="rank tabular frozen frozen-1">' + r._rank + '</td>';
+      html += '<td class="frozen frozen-2"><div class="name-cell"><span class="player-name">' + esc(r.player_display_name) + '</span>';
+      if (r.is_rookie) html += '<span class="badge rookie">R</span>';
+      if (r.manual_override_note) html += '<span class="badge warn">&#9888;</span>';
+      html += '</div></td>';
+      html += '<td class="frozen frozen-3"><span class="pos-chip ' + r.position + '">' + r.position + '</span> <span class="team-code">' + esc(r.team || '&mdash;') + '</span></td>';
+      // cols[3..] are the non-frozen, view-specific columns - rendered by
+      // nonFrozenCellHtml, keyed on each column's own `sort` field rather
+      // than a hardcoded position (see that function's docstring for why).
+      cols.slice(3).forEach(function (c) { html += nonFrozenCellHtml(r, c); });
+      html += '</tr>';
+      if (expanded) {
+        html += '<tr class="detail-row"><td colspan="' + colspan + '"><div class="detail">' + detailHtml(r) + '</div></td></tr>';
+      }
+    });
+    tbody.innerHTML = html;
+  }
+
+  // ---------------------------------------------------------------------
+  // Weekly Rankings page - a separate, independent page (own scoring/
+  // position/search/sort state, own table) rather than a second view
+  // layered onto the draft board's state machine. Deliberately simple
+  // compared to the draft page: no live VBD, no drafted-checkbox tracking,
+  // no expandable detail row - just a sortable, searchable, matchup-
+  // adjusted weekly points table, reusing the exact same split-table/
+  // frozen-column CSS mechanics (and the browser-quirk fixes baked into
+  // them) as the draft page.
+  var weeklyRaw = raw.weekly || { half_ppr: [], ppr: [] };
+  var weeklyMeta = raw.weekly_meta || { half_ppr: [], ppr: [] };
+  var weeklyState = { scoring: 'half_ppr', week: null, pos: 'ALL', query: '', sortKey: 'weekly_points_pred', sortDir: -1, expanded: null };
+
+  function weeklyAvailableWeeks() {
+    var weeks = {};
+    (weeklyRaw[weeklyState.scoring] || []).forEach(function (r) { weeks[r.week] = true; });
+    return Object.keys(weeks).map(Number).sort(function (a, b) { return a - b; });
+  }
+
+  var WEEKLY_ASCENDING_DEFAULT = { player_display_name: true, team: true, opponent: true };
+  var WEEKLY_COLUMNS = [
+    { sort: 'rank', label: '#', width: 46 },
+    { sort: 'player_display_name', label: 'Player', width: 200 },
+    { sort: 'team', label: 'Team', width: 90 },
+    { sort: 'opponent', label: 'Opp', width: 80 },
+    { sort: 'matchup_factor', label: 'Matchup', note: 'vs avg', num: true, width: 90 },
+    { sort: 'weekly_points_pred', label: 'Proj Pts', num: true, width: 100 }
+  ];
+  var WEEKLY_FROZEN_CLASS_BY_INDEX = ['frozen frozen-1', 'frozen frozen-2', 'frozen frozen-3'];
+
+  var weeklyThead = document.getElementById('weeklyThead');
+  var weeklyTbody = document.getElementById('weeklyTbody');
+  var weeklyHeadTable = document.getElementById('weekly-head-table');
+  var weeklyCountLine = document.getElementById('weeklyCountLine');
+  var weeklyPlayerCountEl = document.getElementById('weeklyPlayerCount');
+  var weekSelectEl = document.getElementById('weekSelect');
+  var weekNoteEl = document.getElementById('weekNote');
+  var weeklyLockedAtEl = document.getElementById('weeklyLockedAt');
+
+  function weeklyTheadHtml() {
+    var html = '<tr><th class="frozen frozen-0"></th>';
+    WEEKLY_COLUMNS.forEach(function (c, i) {
+      var classes = [];
+      if (c.num) classes.push('num');
+      var isFrozen = !!WEEKLY_FROZEN_CLASS_BY_INDEX[i];
+      if (isFrozen) classes.push(WEEKLY_FROZEN_CLASS_BY_INDEX[i]);
+      var sorted = weeklyState.sortKey === c.sort;
+      if (sorted) classes.push('sorted');
+      var classAttr = classes.length ? ' class="' + classes.join(' ') + '"' : '';
+      var styleAttr = isFrozen ? '' : ' style="width:' + c.width + 'px"';
+      var arrow = c.sort === 'rank' ? '' :
+        '<span class="arrow">' + (sorted && weeklyState.sortDir === 1 ? '&#9650;' : '&#9660;') + '</span>';
+      var noteHtml = c.note ? '<br><span class="col-note">' + c.note + '</span>' : '';
+      html += '<th data-sort="' + c.sort + '"' + classAttr + styleAttr + '>' + c.label + noteHtml + arrow + '</th>';
+    });
+    return html + '</tr>';
+  }
+
+  function weeklyCurrentRows() {
+    var rows = (weeklyRaw[weeklyState.scoring] || []).filter(function (r) { return r.week === weeklyState.week; });
+    var ranked = rows.filter(function (r) {
+      if (weeklyState.pos !== 'ALL' && r.position !== weeklyState.pos) return false;
+      return true;
+    });
+    var key = weeklyState.sortKey, dir = weeklyState.sortDir;
+    ranked.sort(function (a, b) {
+      var av = a[key], bv = b[key];
+      var aNull = (av === null || av === undefined || av === '');
+      var bNull = (bv === null || bv === undefined || bv === '');
+      if (aNull && bNull) return 0;
+      if (aNull) return 1;
+      if (bNull) return -1;
+      if (typeof av === 'string') { av = av.toLowerCase(); bv = bv.toLowerCase(); }
+      if (av < bv) return -1 * dir;
+      if (av > bv) return 1 * dir;
+      return 0;
+    });
+    ranked.forEach(function (r, i) { r._rank = i + 1; });
+    var visible = ranked;
+    var q = weeklyState.query.trim().toLowerCase();
+    if (q) {
+      visible = visible.filter(function (r) {
+        return (r.player_display_name || '').toLowerCase().indexOf(q) > -1 ||
+               (r.team || '').toLowerCase().indexOf(q) > -1;
+      });
+    }
+    return visible;
+  }
+
+  function weeklyDetailHtml(r) {
+    if (r.sim_p10 === null || r.sim_p10 === undefined) {
+      return '<div class="no-data">No simulation available for this player-week.</div>';
+    }
+    return '<div class="sim-block"><h4>Simulated week range</h4>' +
+      boxplotHtml(r) +
+      '<div class="prob-pair">' +
+      '<div class="prob bust">Bust prob<b>' + Math.round((r.sim_bust_prob || 0) * 100) + '%</b></div>' +
+      '<div class="prob boom">Boom prob<b>' + Math.round((r.sim_boom_prob || 0) * 100) + '%</b></div>' +
+      '</div></div>';
+  }
+
+  function weeklyRowHtml(r) {
+    var key = r.player_id;
+    var expanded = weeklyState.expanded === key;
+    var html = '<tr class="row' + (expanded ? ' expanded' : '') + '" data-id="' + esc(key) + '">';
+    html += '<td class="frozen frozen-0"></td>';
+    html += '<td class="rank tabular frozen frozen-1">' + r._rank + '</td>';
+    html += '<td class="frozen frozen-2"><div class="name-cell"><span class="player-name">' + esc(r.player_display_name) + '</span></div></td>';
+    html += '<td class="frozen frozen-3"><span class="pos-chip ' + r.position + '">' + r.position + '</span> <span class="team-code">' + esc(r.team || '&mdash;') + '</span></td>';
+    html += '<td class="tabular">' + (r.is_bye ? '<span class="no-data">BYE</span>' : esc(r.opponent || '&mdash;')) + '</td>';
+    html += '<td class="num tabular">' + fmt(r.matchup_factor, 2) + '</td>';
+    html += '<td class="num tabular"><b>' + fmt(r.weekly_points_pred, 1) + '</b></td>';
+    html += '</tr>';
+    if (expanded) {
+      html += '<tr class="detail-row"><td colspan="7"><div class="detail">' + weeklyDetailHtml(r) + '</div></td></tr>';
+    }
+    return html;
+  }
+
+  function renderWeekSelect() {
+    var weeks = weeklyAvailableWeeks();
+    if (weeklyState.week === null || weeks.indexOf(weeklyState.week) === -1) {
+      weeklyState.week = weeks.length ? weeks[weeks.length - 1] : null;
+    }
+    var html = '';
+    weeks.forEach(function (wk) {
+      html += '<button data-week="' + wk + '"' + (wk === weeklyState.week ? ' class="active"' : '') + '>Week ' + wk + '</button>';
+    });
+    weekSelectEl.innerHTML = html || '<span class="no-data">No weeks locked yet</span>';
+
+    var metaRow = null;
+    (weeklyMeta[weeklyState.scoring] || []).forEach(function (m) { if (m.week === weeklyState.week) metaRow = m; });
+    weeklyLockedAtEl.textContent = metaRow ? metaRow.locked_at : '—';
+    weekNoteEl.textContent = metaRow && metaRow.note ? metaRow.note : '';
+  }
+
+  function renderWeekly() {
+    renderWeekSelect();
+    weeklyThead.innerHTML = weeklyTheadHtml();
+    var rows = weeklyCurrentRows();
+    weeklyCountLine.textContent = weeklyState.week === null ? '' :
+      'Showing ' + rows.length + ' of ' + (weeklyRaw[weeklyState.scoring] || []).filter(function (r) { return r.week === weeklyState.week; }).length;
+    weeklyPlayerCountEl.textContent = weeklyState.week === null ? 'no weeks locked yet' :
+      rows.length + ' players · week ' + weeklyState.week;
+    weeklyTbody.innerHTML = rows.map(weeklyRowHtml).join('');
+  }
+
+  weekSelectEl.addEventListener('click', function (e) {
+    var btn = e.target.closest('button[data-week]');
+    if (!btn) return;
+    weeklyState.week = Number(btn.getAttribute('data-week'));
+    renderWeekly();
+  });
+
+  weeklyTbody.addEventListener('click', function (e) {
+    var row = e.target.closest('tr.row');
+    if (!row) return;
+    var id = row.getAttribute('data-id');
+    weeklyState.expanded = (weeklyState.expanded === id) ? null : id;
+    renderWeekly();
+  });
+
+  weeklyThead.addEventListener('click', function (e) {
+    var th = e.target.closest('th[data-sort]');
+    if (!th) return;
+    var key = th.getAttribute('data-sort');
+    if (key === 'rank') return;
+    if (weeklyState.sortKey === key) { weeklyState.sortDir *= -1; }
+    else { weeklyState.sortKey = key; weeklyState.sortDir = WEEKLY_ASCENDING_DEFAULT[key] ? 1 : -1; }
+    renderWeekly();
+  });
+
+  document.getElementById('weeklySearch').addEventListener('input', function (e) {
+    weeklyState.query = e.target.value;
+    renderWeekly();
+  });
+
+  document.getElementById('weeklyPosFilters').addEventListener('click', function (e) {
+    var chip = e.target.closest('.chip');
+    if (!chip) return;
+    document.querySelectorAll('#weeklyPosFilters .chip').forEach(function (c) { c.classList.remove('active'); });
+    chip.classList.add('active');
+    weeklyState.pos = chip.getAttribute('data-pos');
+    renderWeekly();
+  });
+
+  document.getElementById('weeklyScoringToggle').addEventListener('click', function (e) {
+    var btn = e.target.closest('button');
+    if (!btn) return;
+    document.querySelectorAll('#weeklyScoringToggle button').forEach(function (b) { b.classList.remove('active'); });
+    btn.classList.add('active');
+    weeklyState.scoring = btn.getAttribute('data-scoring');
+    weeklyState.week = null; // re-resolve to that format's latest locked week
+    renderWeekly();
+  });
+
+  // ---------------------------------------------------------------------
+  // Page-level nav (Draft Board / Weekly Rankings) - switches which page's
+  // <div class="page"> is visible via the platform's own injected
+  // [hidden]{display:none!important} rule (the same mechanism already
+  // relied on for the collapsible filters row), and re-syncs the sticky-
+  // offset CSS vars for whichever page is now showing (see
+  // syncStickyOffsets below - each page has its own masthead height).
+  document.getElementById('pageTabs').addEventListener('click', function (e) {
+    var btn = e.target.closest('button[data-page]');
+    if (!btn) return;
+    var page = btn.getAttribute('data-page');
+    document.querySelectorAll('#pageTabs button').forEach(function (b) { b.classList.remove('active'); });
+    btn.classList.add('active');
+    draftPage.hidden = page !== 'draft';
+    weeklyPage.hidden = page !== 'weekly';
+    syncStickyOffsets();
+  });
+
+  tbody.addEventListener('click', function (e) {
+    if (e.target.closest('.draft-check')) return;
+    var row = e.target.closest('tr.row');
+    if (!row) return;
+    var id = row.getAttribute('data-id');
+    state.expanded = (state.expanded === id) ? null : id;
+    render();
+  });
+
+  tbody.addEventListener('change', function (e) {
+    var cb = e.target.closest('.draft-check');
+    if (!cb) return;
+    var id = cb.getAttribute('data-id');
+    if (drafted.has(id)) { drafted.delete(id); } else { drafted.add(id); }
+    saveDrafted();
+    render();
+  });
+
+  thead.addEventListener('click', function (e) {
+    var th = e.target.closest('th[data-sort]');
+    if (!th) return;
+    var key = th.getAttribute('data-sort');
+    if (key === 'rank') return;
+    if (state.sortKey === key) { state.sortDir *= -1; }
+    else { state.sortKey = key; state.sortDir = ASCENDING_DEFAULT[key] ? 1 : -1; }
+    render();
+  });
+
+  document.getElementById('search').addEventListener('input', function (e) {
+    state.query = e.target.value;
+    render();
+  });
+
+  // K/DST rows carry NO model prediction at all (our model doesn't project
+  // kickers/defenses - see consensus.py's build_kdst_consensus_board) - the
+  // "Our Board" view is entirely empty dashes for them, so switching to
+  // that filter from "Our Board" auto-switches to "Consensus" (the only
+  // view with real K/DST data) rather than showing a useless all-dash
+  // table. Doesn't fire the other direction (switching away from K/DST
+  // stays wherever the user already is) - only steers away from a view
+  // that would show nothing.
+  var KDST_POSITIONS = { K: true, DST: true };
+  document.getElementById('posFilters').addEventListener('click', function (e) {
+    var chip = e.target.closest('.chip');
+    if (!chip) return;
+    document.querySelectorAll('#posFilters .chip').forEach(function (c) { c.classList.remove('active'); });
+    chip.classList.add('active');
+    state.pos = chip.getAttribute('data-pos');
+    if (KDST_POSITIONS[state.pos] && state.view === 'model') {
+      document.querySelector('#viewToggle [data-view="consensus"]').click();
+      return; // that click's own render() already covers this update
+    }
+    render();
+  });
+
+  document.getElementById('scoringToggle').addEventListener('click', function (e) {
+    var btn = e.target.closest('button');
+    if (!btn) return;
+    document.querySelectorAll('#scoringToggle button').forEach(function (b) { b.classList.remove('active'); });
+    btn.classList.add('active');
+    state.scoring = btn.getAttribute('data-scoring');
+    render();
+  });
+
+  document.getElementById('viewToggle').addEventListener('click', function (e) {
+    var btn = e.target.closest('button');
+    if (!btn) return;
+    var view = btn.getAttribute('data-view');
+    if (view === state.view) return;
+    document.querySelectorAll('#viewToggle button').forEach(function (b) { b.classList.remove('active'); });
+    btn.classList.add('active');
+    state.view = view;
+    // Reset sort to that view's own sensible default (e.g. VBD desc for Our
+    // Board, Consensus rank asc for Consensus) rather than keep whatever was
+    // active before - a leftover sort key from the other view still "works"
+    // (every row carries every field) but would be a confusing default.
+    // thead.innerHTML is fully rebuilt from `state` inside render(), so no
+    // manual DOM class-toggling is needed here - just update the state.
+    state.sortKey = VIEWS[view].sortKey;
+    state.sortDir = VIEWS[view].sortDir;
+    render();
+  });
+
+  draftedToggle.addEventListener('click', function () {
+    state.showDrafted = !state.showDrafted;
+    render();
+  });
+
+  var clearDraftedBtn = document.getElementById('clearDraftedBtn');
+  var clearConfirmTimer = null;
+  clearDraftedBtn.addEventListener('click', function () {
+    if (clearDraftedBtn.classList.contains('confirm')) {
+      clearTimeout(clearConfirmTimer);
+      drafted.clear();
+      saveDrafted();
+      clearDraftedBtn.classList.remove('confirm');
+      clearDraftedBtn.textContent = 'Clear all';
+      render();
+    } else {
+      clearDraftedBtn.classList.add('confirm');
+      clearDraftedBtn.textContent = 'Sure? Click again';
+      clearConfirmTimer = setTimeout(function () {
+        clearDraftedBtn.classList.remove('confirm');
+        clearDraftedBtn.textContent = 'Clear all';
+      }, 4000);
+    }
+  });
+
+  // Sticky-offset chain: site-nav (--nav-h) -> that page's own masthead,
+  // stacked right below it -> --masthead-h (nav + masthead combined,
+  // what the table header sticks below). Neither the masthead's nor the
+  // table's rendered height is fixed (controls wrap at narrow widths, the
+  // count-line text changes length), so these need to track the REAL
+  // measured height of whichever page is currently visible, not a
+  // hardcoded guess - and now that there are two pages, each with its own
+  // masthead, this has to explicitly pick the visible one rather than
+  // always grabbing the first `header.masthead` in the document (which
+  // would silently freeze the offset at the draft page's height forever,
+  // even after switching to Weekly Rankings).
+  var siteNav = document.querySelector('nav.site-nav');
+  function activeMasthead() {
+    var activePage = draftPage.hidden ? weeklyPage : draftPage;
+    return activePage.querySelector('header.masthead');
+  }
+  function syncStickyOffsets() {
+    var navH = siteNav.offsetHeight;
+    document.documentElement.style.setProperty('--nav-h', navH + 'px');
+    document.documentElement.style.setProperty('--masthead-h', (navH + activeMasthead().offsetHeight) + 'px');
+  }
+  window.addEventListener('resize', syncStickyOffsets);
+  if (window.ResizeObserver) {
+    var ro = new ResizeObserver(syncStickyOffsets);
+    ro.observe(siteNav);
+    document.querySelectorAll('header.masthead').forEach(function (m) { ro.observe(m); });
+  }
+
+  // Collapsible controls row (search/scoring/view/position/drafted) - added
+  // after a user reported only seeing ~8 players at a time on a phone,
+  // since the masthead (sticky, pinned above the equally-sticky table
+  // header) grows tall once the controls wrap across several lines on a
+  // narrow screen, eating most of the visible viewport before any table
+  // rows appear. Collapsing it shrinks --masthead-h (already measured
+  // dynamically via syncStickyOffsets) automatically, freeing that space
+  // for rows. Defaults to collapsed on a narrow first-time viewport, but a
+  // user's own explicit choice (in either direction) is remembered in
+  // localStorage and wins from then on. Factored into one function (used
+  // for both pages, each with its own storage key) rather than duplicated,
+  // since the two now need identical behavior.
+  function wireFiltersCollapse(controlsEl, countLineEl, toggleBtn, storageKey) {
+    function setCollapsed(collapsed) {
+      controlsEl.hidden = collapsed;
+      countLineEl.hidden = collapsed;
+      toggleBtn.classList.toggle('collapsed', collapsed);
+      toggleBtn.setAttribute('aria-expanded', String(!collapsed));
+      syncStickyOffsets();
+    }
+    var stored = null;
+    try {
+      var storedVal = localStorage.getItem(storageKey);
+      if (storedVal !== null) stored = storedVal === '1';
+    } catch (e) {}
+    var initial = stored !== null ? stored :
+      !!(window.matchMedia && window.matchMedia('(max-width: 640px)').matches);
+    setCollapsed(initial);
+    toggleBtn.addEventListener('click', function () {
+      var next = !controlsEl.hidden;
+      setCollapsed(next);
+      try { localStorage.setItem(storageKey, next ? '1' : '0'); } catch (e) {}
+    });
+  }
+
+  wireFiltersCollapse(
+    document.getElementById('controls'), document.getElementById('countLine'),
+    document.getElementById('filtersToggle'), 'ff-draft-board-filters-collapsed-v1'
+  );
+  wireFiltersCollapse(
+    document.getElementById('weeklyControls'), document.getElementById('weeklyCountLine'),
+    document.getElementById('weeklyFiltersToggle'), 'ff-weekly-filters-collapsed-v1'
+  );
+
+  render();
+  renderWeekly();
+  syncStickyOffsets();
+})();
+</script>
+
+</body></html>
