@@ -92,8 +92,9 @@ hand-edited or committed. Only code is committed.
 ## Chart branding (applies to every shareable chart)
 
 - Brand every chart, graphic, or image made to share as **@Jordodata**, using the house style in
-  `scripts/chart_style.py` ("Twilight Fairway": deep pine background, cream slab headline, and a footer
-  with the J logo beside the handle on a gold band). Logo files are in `assets/logo/`, drawn by `scripts/build_logo.py`. Don't fall back to a plain default look.
+  `scripts/chart_style.py` ("Twilight Fairway": deep pine background with putting-green contour lines in the
+  corner, cream slab headline, and a footer with the J logo beside the handle on a gold band). The contour
+  lines go on charts only, never on the logo (user's choice, 2026-12-22). Logo files are in `assets/logo/`, drawn by `scripts/build_logo.py`. Don't fall back to a plain default look.
 - Color roles: SUNSET orange = the player the chart is about, SKY blue = the comparison, GOLD = trend lines
   and averages, CREAM = other labeled players, MUTED = everyone else.
 - Keep headlines short (about 45 characters) and state the finding. Credit the data source in the footer.
