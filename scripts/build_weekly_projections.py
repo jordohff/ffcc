@@ -153,6 +153,24 @@ MANUAL_WEEKLY_CLEAR_OUT: dict[tuple[str, int], str] = {
     "Macdonald reaffirming Darnold as the starter, with coverage framed around performance, not "
     "injury. No report of any new injury or benching found. games_est (14.70) already reflects a "
     "healthy near-full-season workload - clearing the stale tag for Week 9 only.",
+    ("00-0036971", 17): "Trevor Lawrence (JAX QB) - board shows a stale 'Out' from entering the "
+    "NFL's concussion protocol after a 12/14/26 win over Pittsburgh. Confirmed via multi-source web "
+    "search (TSN/WRAL AP wire, 12/24/26) that he cleared the concussion protocol and started at "
+    "Dallas on 12/26/26 (Week 16) as JAX pushed for playoff seeding against Washington (Week 17, "
+    "1/2/27) and Indianapolis. No new injury found since. Clearing the stale tag for Week 17 only.",
+    ("00-0041027", 17): "Jeremiyah Love (ARI RB) - board shows a stale 'IR' current_injury_status "
+    "(Sleeper fallback) despite our own roster data already showing status=='ACT', not 'RES'. "
+    "Confirmed via multi-source web search (thefantasyfootballers, arizonasports.com, Bleacher "
+    "Report 12/25/26) he was activated off IR, played a snap-count-managed role in recent weeks "
+    "(topped 100 scrimmage yards in his return), and a fantasy preview specifically names a Week 17 "
+    "matchup vs. the Raiders (which matches the real 1/3/27 LV@ARI schedule) as one of his two "
+    "remaining games. Clearing the stale tag for Week 17 only - games_est (15.0) already reflects "
+    "an active, full workload.",
+    ("00-0040126", 17): "Colston Loveland (CHI TE) - board shows a stale 'Out' from a knee injury "
+    "suffered vs. Detroit 11/26/26 that cost him three games. Confirmed via multi-source web search "
+    "(Chicago Sun-Times, Field Level Media, chicagobears.com, 12/24/26) he returned to practice, had "
+    "NO injury designation on the Bears' final injury report, and played the Week 16 (12/25/26) game "
+    "vs. Green Bay. No new injury found since. Clearing the stale tag for Week 17 only.",
 }
 
 
