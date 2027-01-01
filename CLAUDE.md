@@ -49,7 +49,7 @@ fantasy-football-model/
     model.py             # weekly-model training/evaluation
     season.py           # draft-rankings pipeline: season aggregation, age/team-change,
                          #   veteran model, rookie draft-capital model, VBD
-    games/              # NFL + college GAME predictions (separate from fantasy): data, ratings, simulate
+    games/              # NFL + college GAME predictions (separate from fantasy): data, ratings, simulate, weather
   scripts/
     predict_games.py            # projected scores + picks for a slate; logs to data/bet_log/
     pull_data.py                # caches all raw data to data/raw/*.parquet
@@ -5348,3 +5348,21 @@ NFL spreads -3%, college spreads -5%), and it overrates big underdogs. "BET" lab
 
 Not modeled: injuries, quarterback changes, weather, rest, motivation, opt-outs. Those are the next things to
 test. Grading the log in `data/bet_log/` is not built yet.
+
+### 2027-01-01 (cont'd) - tried to beat the line: only an NFL wind rule held up
+
+Practice seasons were 2010-22 (NFL) and 2014-22 (college); 2023-26 was held back as a final exam. Tried 210
+versions: six rating types, how fast old games fade, last season's results, quarterback changes, rest, weather,
+ridge and boosted trees. One per market was chosen in practice, then graded once on its strongest picks:
+
+- NFL totals with weather: 54% in practice, 49.2% in the exam. Failed.
+- College spreads 51.6%, college totals 50.0%. Failed.
+- NFL spreads (boosted trees): 55.6% (89-71), but only 51% in practice and the range is 48-63%. Most likely
+  luck. Not shipped; track it on new games before believing it.
+- **NFL unders with 10+ mph recorded wind, outdoors: 458-354 (56.4%) in practice, 98-79 (55.4%) in the exam.**
+  Shipped as the "wind rule". The exam's own range is 48-62.5%, so it is promising, not certain.
+
+The wind rule was tested on wind RECORDED at the game, but is used with a National Weather Service FORECAST.
+Whether the two agree is unchecked (Open-Meteo's free daily limit was used up). Check that next.
+
+**2023-26 is now used up as an exam.** Don't tune against it again; judge new ideas on picks logged from here on.

@@ -19,7 +19,8 @@ import pandas as pd
 
 from ffmodel.games.data import load_games
 from ffmodel.games.ratings import add_projections, backtest, rate_matchups, walk_forward
-from ffmodel.games.simulate import price_bets, simulate_game
+from ffmodel.games.simulate import WINDY_MPH, price_bets, simulate_game
+from ffmodel.games.weather import kickoff_wind
 
 SEASONS_OF_HISTORY = {"nfl": 7, "cfb": 4}
 ODDS_COLUMNS = ["home_spread_odds", "away_spread_odds", "over_odds", "under_odds"]
@@ -73,6 +74,9 @@ def main() -> None:
     upcoming = add_projections(history, rate_matchups(season_games[season_games["home_points"].notna()], upcoming))
 
     print("\n'pick' = the side our ratings prefer, not proven value (see price_bets).")
+    # The wind rule was only tested on NFL games, so college games get no wind reading.
+    upcoming["wind"] = [kickoff_wind(g.home, g.kickoff) if args.league == "nfl" and not g.neutral else float("nan")
+                        for g in upcoming.itertuples()]
     log, summary = [], []
     for game in upcoming.sort_values("kickoff").itertuples():
         margin = game.line + report["margin"]["weight"] * (game.model_margin - game.line)
@@ -92,12 +96,13 @@ def main() -> None:
         summary.append({"game": f"{game.away} at {game.home}", "projected": f"{game.home} {(total + margin) / 2:.0f}, "
                         f"{game.away} {(total - margin) / 2:.0f}", "spread pick": picks[0],
                         "spread gap": abs(game.model_margin - game.line), "total pick": picks[1],
+                        "wind": game.wind, "wind rule": "UNDER" if game.wind >= WINDY_MPH else "",
                         "total gap": abs(game.model_total - game.total_line)})
         if game.kickoff > now:
             log.append(bets.assign(
                 logged_at=now.isoformat(timespec="seconds"), kickoff=game.kickoff.isoformat(), home=game.home,
                 away=game.away, model_margin=round(game.model_margin, 1), model_total=round(game.model_total, 1),
-                final_margin=round(margin, 1), final_total=round(total, 1)).round(4))
+                wind=game.wind, final_margin=round(margin, 1), final_total=round(total, 1)).round(4))
 
     print("\nSUMMARY (gap = points between our number and the line)")
     print(pd.DataFrame(summary).sort_values("spread gap", ascending=False).round(1).to_string(index=False))

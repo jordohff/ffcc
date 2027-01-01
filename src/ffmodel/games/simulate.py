@@ -8,6 +8,7 @@ import numpy as np
 import pandas as pd
 
 SIMILAR_GAMES = 400
+WINDY_MPH = 10  # NFL unders in this much wind won 56% in 2010-22 and 55% in 2023-26
 
 
 def _margin_weights(past_margins: pd.Series, simulated: np.ndarray) -> np.ndarray:
@@ -57,7 +58,8 @@ def price_bets(home_pts, away_pts, game) -> pd.DataFrame:
     underdogs. That is also why moneylines never get a pick.
     """
     home_side = game.model_margin > game.line
-    over_side = game.model_total > game.total_line
+    # The wind rule is the one total pick that held up in testing, so it overrides our ratings.
+    over_side = game.model_total > game.total_line and not game.wind >= WINDY_MPH
     diff, total = home_pts - away_pts, home_pts + away_pts
     bets = [
         ("spread", f"{game.home} {-game.line:+g}", diff - game.line, game.home_spread_odds, home_side),
