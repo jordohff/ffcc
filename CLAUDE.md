@@ -49,7 +49,9 @@ fantasy-football-model/
     model.py             # weekly-model training/evaluation
     season.py           # draft-rankings pipeline: season aggregation, age/team-change,
                          #   veteran model, rookie draft-capital model, VBD
+    games/              # NFL + college GAME predictions (separate from fantasy): data, ratings, simulate
   scripts/
+    predict_games.py            # projected scores + picks for a slate; logs to data/bet_log/
     pull_data.py                # caches all raw data to data/raw/*.parquet
     build_projections.py        # weekly in-season backtest -> output/projections/
     build_draft_rankings.py     # pre-draft season-long rankings -> output/draft_rankings/
@@ -5325,3 +5327,24 @@ The weekly script prints the notable "Out" players it zeroed; restore a confirme
 
 Limits: a player who just changed teams may not match to Sleeper, and a reserve player due back that week
 stays at 0 until the roster data updates or someone clears him. The Week 7-15 locks were left as they were.
+
+
+### 2027-01-01 - game predictions added for the NFL and college (scores and betting picks)
+
+User wants three things from this repo: NFL games, college games, and NFL fantasy. No college fantasy.
+`src/ffmodel/games/` turns both leagues into one game table, rates teams adjusted for opponent, projects the
+score, and simulates 10,000 games. Run `scripts/predict_games.py`. College needs a slate CSV (`data/slates/`);
+the NFL uses nflverse's own lines. Fantasy files were left where they are because the Tuesday routine calls
+them by name.
+
+**It does not beat the betting line.** Tested on games it had not seen, average miss on the margin:
+college 12.6 vs. the line's 12.2 (1,474 games), NFL 10.2 vs. 9.7 (1,300 games). Its side won 50.6% and 48.7%
+against the spread; 52.4% is needed at -110. So the final projection is mostly the line (weight on our own
+margin: 0.09 college, 0.00 NFL).
+
+**Bets the simulator priced as profitable LOST money** on 900 past games per league (NFL moneylines -8% per $1,
+NFL spreads -3%, college spreads -5%), and it overrates big underdogs. "BET" labels were removed for this reason.
+"pick" only means the side our ratings prefer. Don't bring value labels back without a passing backtest.
+
+Not modeled: injuries, quarterback changes, weather, rest, motivation, opt-outs. Those are the next things to
+test. Grading the log in `data/bet_log/` is not built yet.
