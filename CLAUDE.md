@@ -49,9 +49,13 @@ fantasy-football-model/
     model.py             # weekly-model training/evaluation
     season.py           # draft-rankings pipeline: season aggregation, age/team-change,
                          #   veteran model, rookie draft-capital model, VBD
-    games/              # NFL + college GAME predictions (separate from fantasy): data, ratings, simulate, weather
+    games/              # GAME predictions (separate from fantasy). NFL + college football: data, ratings,
+                         #   simulate, weather. Basketball: cbb. Hockey: nhl. Shared: espn (prices), picks (log)
   scripts/
-    predict_games.py            # projected scores + picks for a slate; logs to data/bet_log/
+    predict_games.py            # NFL/college football: projected scores + picks; logs to data/bet_log/
+    predict_cbb.py              # college basketball, same idea; today's games by default
+    predict_nhl.py              # NHL, same idea; needs MoneyPuck files saved by hand first
+    grade_picks.py              # grades every logged pick -> data/bet_log/graded.csv + printed record
     pull_data.py                # caches all raw data to data/raw/*.parquet
     build_projections.py        # weekly in-season backtest -> output/projections/
     build_draft_rankings.py     # pre-draft season-long rankings -> output/draft_rankings/
@@ -5366,3 +5370,22 @@ The wind rule was tested on wind RECORDED at the game, but is used with a Nation
 Whether the two agree is unchecked (Open-Meteo's free daily limit was used up). Check that next.
 
 **2023-26 is now used up as an exam.** Don't tune against it again; judge new ideas on picks logged from here on.
+
+
+### 2027-01-01 (cont'd) - college basketball and NHL models, and pick grading
+
+- **Neither beats the line.** Basketball (settings chosen on 2019-23, graded on 2025-27): spreads 3,409-3,426
+  (49.9%), and 376-402 where we disagreed by 5+ points; totals 1,023-1,053 (2026-27 only). NHL (learned on
+  2021-24, graded on 2025-27, 1,585 games): moneylines we liked lost 0.7% per $1 in one version and 7.7% in
+  another, totals lost 4.6%. So win chances are centered on the market and "pick" only means the side we prefer.
+  2025-27 is used up as an exam: judge new ideas on picks logged from here on.
+- **The learned numbers are constants in `cbb.py` and `nhl.py`.** The backtest code was a one-off and is not here.
+- **MoneyPuck files are downloaded by hand** into `data/raw/moneypuck/`. Their site asks automated tools not to
+  scrape without a license. Don't script it, don't work around it, and don't commit the files.
+- **Don't pull thousands of ESPN game pages in a burst.** It started refusing us. One scoreboard call is fine.
+- ESPN's 2021-24 NHL moneylines are regulation-only prices, so they can't be used to measure profit.
+- **The Jan 1 basketball and NHL logs were written that night, after the games,** by rerunning the model on the
+  prices and stats saved before they started (`logged_at` is when those were saved). Day one: 22-10 on all picks.
+- `main_leans.csv` is the hand-kept list of bets actually recommended, 6-1 on day one. It includes Iowa +10.5,
+  which was left out of the scorecards given that day. Add new recommendations there before the game starts.
+- Coaching changes, injuries and rain are not modeled. Check the news before recommending a side.

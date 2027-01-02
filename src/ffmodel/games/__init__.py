@@ -1,1 +1,1 @@
-"""Game predictions (projected scores and betting picks) for the NFL and college football."""
+"""Game predictions (projected scores and betting picks): NFL, college football, college basketball, NHL."""

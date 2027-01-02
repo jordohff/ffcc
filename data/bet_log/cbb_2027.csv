@@ -1,0 +1,73 @@
+market,bet,odds,win_pct,push_pct,edge,call,logged_at,kickoff,home,away,model_margin,model_total
+spread,Quinnipiac Bobcats -3.5,-110.0,0.4997,0.0,-0.046,pick,2027-01-01T17:31:14+00:00,2027-01-01T19:00:00+00:00,Quinnipiac Bobcats,Saint Peter's Peacocks,3.8,135.4
+spread,Saint Peter's Peacocks +3.5,-109.0,0.5003,0.0,-0.0407,,2027-01-01T17:31:14+00:00,2027-01-01T19:00:00+00:00,Quinnipiac Bobcats,Saint Peter's Peacocks,3.8,135.4
+total,Over 130.5,-111.0,0.5077,0.0,-0.0349,pick,2027-01-01T17:31:14+00:00,2027-01-01T19:00:00+00:00,Quinnipiac Bobcats,Saint Peter's Peacocks,3.8,135.4
+total,Under 130.5,-109.0,0.4923,0.0,-0.056,,2027-01-01T17:31:14+00:00,2027-01-01T19:00:00+00:00,Quinnipiac Bobcats,Saint Peter's Peacocks,3.8,135.4
+moneyline,Quinnipiac Bobcats to win,-178.0,0.6201,0.0,-0.0315,,2027-01-01T17:31:14+00:00,2027-01-01T19:00:00+00:00,Quinnipiac Bobcats,Saint Peter's Peacocks,3.8,135.4
+moneyline,Saint Peter's Peacocks to win,147.0,0.3799,0.0,-0.0616,,2027-01-01T17:31:14+00:00,2027-01-01T19:00:00+00:00,Quinnipiac Bobcats,Saint Peter's Peacocks,3.8,135.4
+spread,Sacred Heart Pioneers -6.5,-106.0,0.4997,0.0,-0.0289,pick,2027-01-01T17:31:14+00:00,2027-01-01T19:00:00+00:00,Sacred Heart Pioneers,Niagara Purple Eagles,7.9,155.3
+spread,Niagara Purple Eagles +6.5,-114.0,0.5003,0.0,-0.0608,,2027-01-01T17:31:14+00:00,2027-01-01T19:00:00+00:00,Sacred Heart Pioneers,Niagara Purple Eagles,7.9,155.3
+total,Over 154.5,-113.0,0.5075,0.0,-0.0434,pick,2027-01-01T17:31:14+00:00,2027-01-01T19:00:00+00:00,Sacred Heart Pioneers,Niagara Purple Eagles,7.9,155.3
+total,Under 154.5,-107.0,0.4925,0.0,-0.0472,,2027-01-01T17:31:14+00:00,2027-01-01T19:00:00+00:00,Sacred Heart Pioneers,Niagara Purple Eagles,7.9,155.3
+moneyline,Sacred Heart Pioneers to win,-251.0,0.718,0.0,0.0041,,2027-01-01T17:31:14+00:00,2027-01-01T19:00:00+00:00,Sacred Heart Pioneers,Niagara Purple Eagles,7.9,155.3
+moneyline,Niagara Purple Eagles to win,204.0,0.282,0.0,-0.1427,,2027-01-01T17:31:14+00:00,2027-01-01T19:00:00+00:00,Sacred Heart Pioneers,Niagara Purple Eagles,7.9,155.3
+spread,Manhattan Jaspers +4.5,-117.0,0.4997,0.0,-0.0732,pick,2027-01-01T17:31:14+00:00,2027-01-01T19:00:00+00:00,Manhattan Jaspers,Merrimack Warriors,-3.3,137.9
+spread,Merrimack Warriors -4.5,-103.0,0.5003,0.0,-0.014,,2027-01-01T17:31:14+00:00,2027-01-01T19:00:00+00:00,Manhattan Jaspers,Merrimack Warriors,-3.3,137.9
+total,Over 133.5,-111.0,0.5075,0.0,-0.0353,pick,2027-01-01T17:31:14+00:00,2027-01-01T19:00:00+00:00,Manhattan Jaspers,Merrimack Warriors,-3.3,137.9
+total,Under 133.5,-109.0,0.4925,0.0,-0.0557,,2027-01-01T17:31:14+00:00,2027-01-01T19:00:00+00:00,Manhattan Jaspers,Merrimack Warriors,-3.3,137.9
+moneyline,Manhattan Jaspers to win,147.0,0.3465,0.0,-0.1441,,2027-01-01T17:31:14+00:00,2027-01-01T19:00:00+00:00,Manhattan Jaspers,Merrimack Warriors,-3.3,137.9
+moneyline,Merrimack Warriors to win,-179.0,0.6535,0.0,0.0186,,2027-01-01T17:31:14+00:00,2027-01-01T19:00:00+00:00,Manhattan Jaspers,Merrimack Warriors,-3.3,137.9
+spread,South Carolina Upstate Spartans +1.5,-121.0,0.484,0.0,-0.116,pick,2027-01-01T17:31:14+00:00,2027-01-01T19:00:00+00:00,South Carolina Upstate Spartans,UNC Asheville Bulldogs,-0.1,142.1
+spread,UNC Asheville Bulldogs -1.5,100.0,0.516,0.0,0.032,,2027-01-01T17:31:14+00:00,2027-01-01T19:00:00+00:00,South Carolina Upstate Spartans,UNC Asheville Bulldogs,-0.1,142.1
+total,Over 143.5,-115.0,0.5075,0.0,-0.0512,,2027-01-01T17:31:14+00:00,2027-01-01T19:00:00+00:00,South Carolina Upstate Spartans,UNC Asheville Bulldogs,-0.1,142.1
+total,Under 143.5,-105.0,0.4925,0.0,-0.0385,pick,2027-01-01T17:31:14+00:00,2027-01-01T19:00:00+00:00,South Carolina Upstate Spartans,UNC Asheville Bulldogs,-0.1,142.1
+moneyline,South Carolina Upstate Spartans to win,-110.0,0.449,0.0,-0.1428,,2027-01-01T17:31:14+00:00,2027-01-01T19:00:00+00:00,South Carolina Upstate Spartans,UNC Asheville Bulldogs,-0.1,142.1
+moneyline,UNC Asheville Bulldogs to win,-110.0,0.551,0.0,0.0519,,2027-01-01T17:31:14+00:00,2027-01-01T19:00:00+00:00,South Carolina Upstate Spartans,UNC Asheville Bulldogs,-0.1,142.1
+spread,Winthrop Eagles -5.5,-114.0,0.4997,0.0,-0.062,pick,2027-01-01T17:31:14+00:00,2027-01-01T19:00:00+00:00,Winthrop Eagles,Gardner-Webb Runnin' Bulldogs,13.3,159.6
+spread,Gardner-Webb Runnin' Bulldogs +5.5,-106.0,0.5003,0.0,-0.0277,,2027-01-01T17:31:14+00:00,2027-01-01T19:00:00+00:00,Winthrop Eagles,Gardner-Webb Runnin' Bulldogs,13.3,159.6
+total,Over 154.5,-107.0,0.5075,0.0,-0.0182,pick,2027-01-01T17:31:14+00:00,2027-01-01T19:00:00+00:00,Winthrop Eagles,Gardner-Webb Runnin' Bulldogs,13.3,159.6
+total,Under 154.5,-113.0,0.4925,0.0,-0.0717,,2027-01-01T17:31:14+00:00,2027-01-01T19:00:00+00:00,Winthrop Eagles,Gardner-Webb Runnin' Bulldogs,13.3,159.6
+moneyline,Winthrop Eagles to win,-247.0,0.6861,0.0,-0.0361,,2027-01-01T17:31:14+00:00,2027-01-01T19:00:00+00:00,Winthrop Eagles,Gardner-Webb Runnin' Bulldogs,13.3,159.6
+moneyline,Gardner-Webb Runnin' Bulldogs to win,201.0,0.3139,0.0,-0.0552,,2027-01-01T17:31:14+00:00,2027-01-01T19:00:00+00:00,Winthrop Eagles,Gardner-Webb Runnin' Bulldogs,13.3,159.6
+spread,Marist Red Foxes -13.5,-107.0,0.4997,0.0,-0.0333,,2027-01-01T17:31:14+00:00,2027-01-01T19:00:00+00:00,Marist Red Foxes,Canisius Golden Griffins,12.7,128.4
+spread,Canisius Golden Griffins +13.5,-113.0,0.5003,0.0,-0.057,pick,2027-01-01T17:31:14+00:00,2027-01-01T19:00:00+00:00,Marist Red Foxes,Canisius Golden Griffins,12.7,128.4
+total,Over 130.5,-116.0,0.5071,0.0,-0.0557,,2027-01-01T17:31:14+00:00,2027-01-01T19:00:00+00:00,Marist Red Foxes,Canisius Golden Griffins,12.7,128.4
+total,Under 130.5,-105.0,0.4929,0.0,-0.0377,pick,2027-01-01T17:31:14+00:00,2027-01-01T19:00:00+00:00,Marist Red Foxes,Canisius Golden Griffins,12.7,128.4
+moneyline,Marist Red Foxes to win,-930.0,0.8862,0.0,-0.0185,,2027-01-01T17:31:14+00:00,2027-01-01T19:00:00+00:00,Marist Red Foxes,Canisius Golden Griffins,12.7,128.4
+moneyline,Canisius Golden Griffins to win,660.0,0.1138,0.0,-0.1351,,2027-01-01T17:31:14+00:00,2027-01-01T19:00:00+00:00,Marist Red Foxes,Canisius Golden Griffins,12.7,128.4
+spread,Siena Saints -7.5,-111.0,0.4997,0.0,-0.0501,pick,2027-01-01T17:31:14+00:00,2027-01-01T20:00:00+00:00,Siena Saints,Iona Gaels,8.9,153.4
+spread,Iona Gaels +7.5,-109.0,0.5003,0.0,-0.0407,,2027-01-01T17:31:14+00:00,2027-01-01T20:00:00+00:00,Siena Saints,Iona Gaels,8.9,153.4
+total,Over 165.5,-107.0,0.5077,0.0,-0.0178,,2027-01-01T17:31:14+00:00,2027-01-01T20:00:00+00:00,Siena Saints,Iona Gaels,8.9,153.4
+total,Under 165.5,-113.0,0.4923,0.0,-0.072,pick,2027-01-01T17:31:14+00:00,2027-01-01T20:00:00+00:00,Siena Saints,Iona Gaels,8.9,153.4
+moneyline,Siena Saints to win,-353.0,0.749,0.0,-0.0388,,2027-01-01T17:31:14+00:00,2027-01-01T20:00:00+00:00,Siena Saints,Iona Gaels,8.9,153.4
+moneyline,Iona Gaels to win,281.0,0.251,0.0,-0.0437,,2027-01-01T17:31:14+00:00,2027-01-01T20:00:00+00:00,Siena Saints,Iona Gaels,8.9,153.4
+spread,Radford Highlanders -1.5,-115.0,0.5176,0.0,-0.0323,pick,2027-01-01T17:31:14+00:00,2027-01-01T21:00:00+00:00,Radford Highlanders,Presbyterian Blue Hose,4.0,146.1
+spread,Presbyterian Blue Hose +1.5,-105.0,0.4824,0.0,-0.0582,,2027-01-01T17:31:14+00:00,2027-01-01T21:00:00+00:00,Radford Highlanders,Presbyterian Blue Hose,4.0,146.1
+total,Over 139.5,-110.0,0.5077,0.0,-0.0308,pick,2027-01-01T17:31:14+00:00,2027-01-01T21:00:00+00:00,Radford Highlanders,Presbyterian Blue Hose,4.0,146.1
+total,Under 139.5,-110.0,0.4923,0.0,-0.0602,,2027-01-01T17:31:14+00:00,2027-01-01T21:00:00+00:00,Radford Highlanders,Presbyterian Blue Hose,4.0,146.1
+moneyline,Radford Highlanders to win,-127.0,0.5502,0.0,-0.0166,,2027-01-01T17:31:14+00:00,2027-01-01T21:00:00+00:00,Radford Highlanders,Presbyterian Blue Hose,4.0,146.1
+moneyline,Presbyterian Blue Hose to win,105.0,0.4498,0.0,-0.0779,,2027-01-01T17:31:14+00:00,2027-01-01T21:00:00+00:00,Radford Highlanders,Presbyterian Blue Hose,4.0,146.1
+spread,Murray State Racers -16.5,-111.0,0.4997,0.0,-0.0501,,2027-01-01T17:31:14+00:00,2027-01-01T21:00:00+00:00,Murray State Racers,Drake Bulldogs,15.9,154.4
+spread,Drake Bulldogs +16.5,-109.0,0.5003,0.0,-0.0407,pick,2027-01-01T17:31:14+00:00,2027-01-01T21:00:00+00:00,Murray State Racers,Drake Bulldogs,15.9,154.4
+total,Over 155.5,-108.0,0.507,0.0,-0.0236,,2027-01-01T17:31:14+00:00,2027-01-01T21:00:00+00:00,Murray State Racers,Drake Bulldogs,15.9,154.4
+total,Under 155.5,-112.0,0.493,0.0,-0.0668,pick,2027-01-01T17:31:14+00:00,2027-01-01T21:00:00+00:00,Murray State Racers,Drake Bulldogs,15.9,154.4
+moneyline,Murray State Racers to win,-1900.0,0.9307,0.0,-0.0203,,2027-01-01T17:31:14+00:00,2027-01-01T21:00:00+00:00,Murray State Racers,Drake Bulldogs,15.9,154.4
+moneyline,Drake Bulldogs to win,1160.0,0.0693,0.0,-0.1268,,2027-01-01T17:31:14+00:00,2027-01-01T21:00:00+00:00,Murray State Racers,Drake Bulldogs,15.9,154.4
+spread,Longwood Lancers -4.5,-107.0,0.4997,0.0,-0.0333,,2027-01-01T17:31:14+00:00,2027-01-01T22:00:00+00:00,Longwood Lancers,Charleston Southern Buccaneers,4.5,159.0
+spread,Charleston Southern Buccaneers +4.5,-113.0,0.5003,0.0,-0.057,,2027-01-01T17:31:14+00:00,2027-01-01T22:00:00+00:00,Longwood Lancers,Charleston Southern Buccaneers,4.5,159.0
+total,Over 162.5,-107.0,0.5075,0.0,-0.0182,,2027-01-01T17:31:14+00:00,2027-01-01T22:00:00+00:00,Longwood Lancers,Charleston Southern Buccaneers,4.5,159.0
+total,Under 162.5,-113.0,0.4925,0.0,-0.0717,pick,2027-01-01T17:31:14+00:00,2027-01-01T22:00:00+00:00,Longwood Lancers,Charleston Southern Buccaneers,4.5,159.0
+moneyline,Longwood Lancers to win,-182.0,0.6542,0.0,0.0137,,2027-01-01T17:31:14+00:00,2027-01-01T22:00:00+00:00,Longwood Lancers,Charleston Southern Buccaneers,4.5,159.0
+moneyline,Charleston Southern Buccaneers to win,150.0,0.3458,0.0,-0.1355,,2027-01-01T17:31:14+00:00,2027-01-01T22:00:00+00:00,Longwood Lancers,Charleston Southern Buccaneers,4.5,159.0
+spread,Belmont Bruins +1.5,-112.0,0.484,0.0,-0.0839,pick,2027-01-01T17:31:14+00:00,2027-01-01T22:00:00+00:00,Belmont Bruins,UIC Flames,3.3,138.6
+spread,UIC Flames -1.5,-108.0,0.516,0.0,-0.0062,,2027-01-01T17:31:14+00:00,2027-01-01T22:00:00+00:00,Belmont Bruins,UIC Flames,3.3,138.6
+total,Over 135.5,-106.0,0.5075,0.0,-0.0137,pick,2027-01-01T17:31:14+00:00,2027-01-01T22:00:00+00:00,Belmont Bruins,UIC Flames,3.3,138.6
+total,Under 135.5,-114.0,0.4925,0.0,-0.0755,,2027-01-01T17:31:14+00:00,2027-01-01T22:00:00+00:00,Belmont Bruins,UIC Flames,3.3,138.6
+moneyline,Belmont Bruins to win,-101.0,0.449,0.0,-0.1064,,2027-01-01T17:31:14+00:00,2027-01-01T22:00:00+00:00,Belmont Bruins,UIC Flames,3.3,138.6
+moneyline,UIC Flames to win,-120.0,0.551,0.0,0.0102,,2027-01-01T17:31:14+00:00,2027-01-01T22:00:00+00:00,Belmont Bruins,UIC Flames,3.3,138.6
+spread,Rider Broncs +9.5,-116.0,0.4997,0.0,-0.0695,pick,2027-01-01T17:31:14+00:00,2027-01-02T00:00:00+00:00,Rider Broncs,Fairfield Stags,-7.1,140.5
+spread,Fairfield Stags -9.5,-104.0,0.5003,0.0,-0.0186,,2027-01-01T17:31:14+00:00,2027-01-02T00:00:00+00:00,Rider Broncs,Fairfield Stags,-7.1,140.5
+total,Over 138.5,-113.0,0.5077,0.0,-0.043,pick,2027-01-01T17:31:14+00:00,2027-01-02T00:00:00+00:00,Rider Broncs,Fairfield Stags,-7.1,140.5
+total,Under 138.5,-107.0,0.4923,0.0,-0.0476,,2027-01-01T17:31:14+00:00,2027-01-02T00:00:00+00:00,Rider Broncs,Fairfield Stags,-7.1,140.5
+moneyline,Rider Broncs to win,351.0,0.2045,0.0,-0.0777,,2027-01-01T17:31:14+00:00,2027-01-02T00:00:00+00:00,Rider Broncs,Fairfield Stags,-7.1,140.5
+moneyline,Fairfield Stags to win,-450.0,0.7955,0.0,-0.0277,,2027-01-01T17:31:14+00:00,2027-01-02T00:00:00+00:00,Rider Broncs,Fairfield Stags,-7.1,140.5

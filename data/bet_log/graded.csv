@@ -1,0 +1,72 @@
+list,sport,kickoff,home,away,market,bet,odds,result,profit
+all picks,cfb,2027-01-01 17:00:00+00:00,Notre Dame,Iowa,spread,Iowa +10,-110.0,loss,-1.0
+all picks,cfb,2027-01-01 17:00:00+00:00,Notre Dame,Iowa,total,Over 43.5,-110.0,win,0.909
+all picks,cbb,2027-01-01 19:00:00+00:00,Manhattan Jaspers,Merrimack Warriors,spread,Manhattan Jaspers +4.5,-117.0,win,0.855
+all picks,cbb,2027-01-01 19:00:00+00:00,Manhattan Jaspers,Merrimack Warriors,total,Over 133.5,-111.0,win,0.901
+all picks,cbb,2027-01-01 19:00:00+00:00,Marist Red Foxes,Canisius Golden Griffins,spread,Canisius Golden Griffins +13.5,-113.0,loss,-1.0
+all picks,cbb,2027-01-01 19:00:00+00:00,Marist Red Foxes,Canisius Golden Griffins,total,Under 130.5,-105.0,loss,-1.0
+all picks,cbb,2027-01-01 19:00:00+00:00,Quinnipiac Bobcats,Saint Peter's Peacocks,spread,Quinnipiac Bobcats -3.5,-110.0,loss,-1.0
+all picks,cbb,2027-01-01 19:00:00+00:00,Quinnipiac Bobcats,Saint Peter's Peacocks,total,Over 130.5,-111.0,loss,-1.0
+all picks,cbb,2027-01-01 19:00:00+00:00,Sacred Heart Pioneers,Niagara Purple Eagles,spread,Sacred Heart Pioneers -6.5,-106.0,win,0.943
+all picks,cbb,2027-01-01 19:00:00+00:00,Sacred Heart Pioneers,Niagara Purple Eagles,total,Over 154.5,-113.0,win,0.885
+all picks,cbb,2027-01-01 19:00:00+00:00,South Carolina Upstate Spartans,UNC Asheville Bulldogs,spread,South Carolina Upstate Spartans +1.5,-121.0,win,0.826
+all picks,cbb,2027-01-01 19:00:00+00:00,South Carolina Upstate Spartans,UNC Asheville Bulldogs,total,Under 143.5,-105.0,loss,-1.0
+all picks,cbb,2027-01-01 19:00:00+00:00,Winthrop Eagles,Gardner-Webb Runnin' Bulldogs,spread,Winthrop Eagles -5.5,-114.0,win,0.877
+all picks,cbb,2027-01-01 19:00:00+00:00,Winthrop Eagles,Gardner-Webb Runnin' Bulldogs,total,Over 154.5,-107.0,win,0.935
+all picks,nhl,2027-01-01 19:00:00+00:00,NSH,FLA,moneyline,NSH to win,120.0,win,1.2
+all picks,cbb,2027-01-01 20:00:00+00:00,Siena Saints,Iona Gaels,spread,Siena Saints -7.5,-111.0,win,0.901
+all picks,cbb,2027-01-01 20:00:00+00:00,Siena Saints,Iona Gaels,total,Under 165.5,-113.0,win,0.885
+all picks,nhl,2027-01-01 20:00:00+00:00,CHI,BOS,moneyline,CHI to win,114.0,win,1.14
+all picks,cbb,2027-01-01 21:00:00+00:00,Murray State Racers,Drake Bulldogs,spread,Drake Bulldogs +16.5,-109.0,loss,-1.0
+all picks,cbb,2027-01-01 21:00:00+00:00,Murray State Racers,Drake Bulldogs,total,Under 155.5,-112.0,win,0.893
+all picks,cbb,2027-01-01 21:00:00+00:00,Radford Highlanders,Presbyterian Blue Hose,spread,Radford Highlanders -1.5,-115.0,win,0.87
+all picks,cbb,2027-01-01 21:00:00+00:00,Radford Highlanders,Presbyterian Blue Hose,total,Over 139.5,-110.0,win,0.909
+all picks,cfb,2027-01-01 21:00:00+00:00,Georgia,BYU,spread,BYU +17.5,-110.0,win,0.909
+all picks,cfb,2027-01-01 21:00:00+00:00,Georgia,BYU,total,Over 49.5,-110.0,loss,-1.0
+all picks,nhl,2027-01-01 21:00:00+00:00,ANA,NJD,moneyline,NJD to win,-148.0,loss,-1.0
+all picks,nhl,2027-01-01 21:00:00+00:00,SJS,PHI,moneyline,PHI to win,-102.0,win,0.98
+all picks,cbb,2027-01-01 22:00:00+00:00,Belmont Bruins,UIC Flames,spread,Belmont Bruins +1.5,-112.0,win,0.893
+all picks,cbb,2027-01-01 22:00:00+00:00,Belmont Bruins,UIC Flames,total,Over 135.5,-106.0,win,0.943
+all picks,cbb,2027-01-01 22:00:00+00:00,Longwood Lancers,Charleston Southern Buccaneers,total,Under 162.5,-113.0,win,0.885
+all picks,nhl,2027-01-01 23:00:00+00:00,PIT,MIN,moneyline,MIN to win,-218.0,win,0.459
+all picks,cbb,2027-01-02 00:00:00+00:00,Rider Broncs,Fairfield Stags,spread,Rider Broncs +9.5,-116.0,loss,-1.0
+all picks,cbb,2027-01-02 00:00:00+00:00,Rider Broncs,Fairfield Stags,total,Over 138.5,-113.0,win,0.885
+all picks,cfb,2027-01-02 01:00:00+00:00,Wake Forest,Texas,spread,Wake Forest +3.5,-110.0,pending,0.0
+all picks,cfb,2027-01-02 01:00:00+00:00,Wake Forest,Texas,total,Over 43.5,-110.0,pending,0.0
+all picks,nfl,2027-01-02 21:30:00+00:00,JAX,WAS,spread,JAX -6.5,-110.0,pending,0.0
+all picks,nfl,2027-01-02 21:30:00+00:00,JAX,WAS,total,Over 43.5,-107.0,pending,0.0
+all picks,nfl,2027-01-03 01:00:00+00:00,LAC,KC,spread,KC -7.5,-103.0,pending,0.0
+all picks,nfl,2027-01-03 01:00:00+00:00,LAC,KC,total,Under 43.5,102.0,pending,0.0
+all picks,nfl,2027-01-03 18:00:00+00:00,ATL,NO,spread,ATL +2.5,-115.0,pending,0.0
+all picks,nfl,2027-01-03 18:00:00+00:00,ATL,NO,total,Under 45.5,-113.0,pending,0.0
+all picks,nfl,2027-01-03 18:00:00+00:00,CAR,SEA,spread,CAR +3.5,-108.0,pending,0.0
+all picks,nfl,2027-01-03 18:00:00+00:00,CAR,SEA,total,Over 45.5,-109.0,pending,0.0
+all picks,nfl,2027-01-03 18:00:00+00:00,CLE,IND,spread,IND +6.5,-110.0,pending,0.0
+all picks,nfl,2027-01-03 18:00:00+00:00,CLE,IND,total,Over 41.5,-110.0,pending,0.0
+all picks,nfl,2027-01-03 18:00:00+00:00,DAL,NYG,spread,NYG +3,-113.0,pending,0.0
+all picks,nfl,2027-01-03 18:00:00+00:00,DAL,NYG,total,Under 53.5,-112.0,pending,0.0
+all picks,nfl,2027-01-03 18:00:00+00:00,MIA,BUF,spread,MIA +16.5,-114.0,pending,0.0
+all picks,nfl,2027-01-03 18:00:00+00:00,MIA,BUF,total,Over 44.5,-105.0,pending,0.0
+all picks,nfl,2027-01-03 18:00:00+00:00,NYJ,MIN,spread,NYJ +3.5,-104.0,pending,0.0
+all picks,nfl,2027-01-03 18:00:00+00:00,NYJ,MIN,total,Under 38.5,-113.0,pending,0.0
+all picks,nfl,2027-01-03 18:00:00+00:00,TB,LA,spread,TB +3.5,-103.0,pending,0.0
+all picks,nfl,2027-01-03 18:00:00+00:00,TB,LA,total,Over 40.5,-105.0,pending,0.0
+all picks,nfl,2027-01-03 18:00:00+00:00,TEN,PIT,spread,TEN +2.5,-102.0,pending,0.0
+all picks,nfl,2027-01-03 18:00:00+00:00,TEN,PIT,total,Under 38.5,-113.0,pending,0.0
+all picks,nfl,2027-01-03 21:05:00+00:00,ARI,LV,spread,ARI +4.5,-105.0,pending,0.0
+all picks,nfl,2027-01-03 21:05:00+00:00,ARI,LV,total,Over 46.5,-115.0,pending,0.0
+all picks,nfl,2027-01-03 21:25:00+00:00,CHI,DET,spread,DET +6,-114.0,pending,0.0
+all picks,nfl,2027-01-03 21:25:00+00:00,CHI,DET,total,Under 49.5,-115.0,pending,0.0
+all picks,nfl,2027-01-03 21:25:00+00:00,SF,PHI,spread,SF -15.5,-112.0,pending,0.0
+all picks,nfl,2027-01-03 21:25:00+00:00,SF,PHI,total,Over 38.5,-114.0,pending,0.0
+all picks,nfl,2027-01-04 01:20:00+00:00,NE,DEN,spread,NE +2.5,-102.0,pending,0.0
+all picks,nfl,2027-01-04 01:20:00+00:00,NE,DEN,total,Over 38.5,-119.0,pending,0.0
+all picks,nfl,2027-01-05 01:15:00+00:00,GB,HOU,spread,HOU +3.5,-112.0,pending,0.0
+all picks,nfl,2027-01-05 01:15:00+00:00,GB,HOU,total,Under 41.5,-115.0,pending,0.0
+main leans,cfb,2027-01-01 17:00:00+00:00,Notre Dame,Iowa,spread,Iowa +10.5,-105.0,loss,-1.0
+main leans,cbb,2027-01-01 19:00:00+00:00,Winthrop Eagles,Gardner-Webb Runnin' Bulldogs,spread,Winthrop Eagles -5.5,-114.0,win,0.877
+main leans,nhl,2027-01-01 19:00:00+00:00,NSH,FLA,moneyline,NSH to win,120.0,win,1.2
+main leans,cbb,2027-01-01 20:00:00+00:00,Siena Saints,Iona Gaels,total,Under 165.5,-113.0,win,0.885
+main leans,cfb,2027-01-01 21:00:00+00:00,Georgia,BYU,spread,BYU +17.5,-108.0,win,0.926
+main leans,nhl,2027-01-01 21:00:00+00:00,SJS,PHI,moneyline,PHI to win,-102.0,win,0.98
+main leans,cbb,2027-01-01 22:00:00+00:00,Belmont Bruins,UIC Flames,spread,Belmont Bruins +1.5,-112.0,win,0.893
